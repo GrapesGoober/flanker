@@ -50,7 +50,7 @@ if __name__ == "__main__":
         scene_names=[
             "experiment-settings",
             "scene-v2-1",
-            "blue-waypoints",
+            "blue-grid-75-aspect",
             "red-rh",
         ]
     )
