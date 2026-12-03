@@ -88,7 +88,7 @@ def fixture() -> Fixture:
                 Vec2(0, 10),
                 Vec2(0, 0),
             ],
-            flag=TerrainFeature.Flag.OPAQUE | TerrainFeature.Flag.WALKABLE,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
     # 2000x2000 boundary

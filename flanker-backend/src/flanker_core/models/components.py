@@ -88,9 +88,14 @@ class TerrainFeature:
     Bit flags are used to determine LOS, movement, and fire types.
     """
 
-    vertices: list[Vec2]
-    is_closed_loop: bool = True
-    flag: int = -1
+    class TerrainType(Enum):
+        """Supported terrain types."""
+
+        FOREST = "FOREST"
+        ROAD = "ROAD"
+        FIELD = "FIELD"
+        WATER = "WATER"
+        BUILDING = "BUILDING"
 
     class Flag(IntFlag):
         """Bit flags for allowable terrain feature properties."""
@@ -100,7 +105,18 @@ class TerrainFeature:
         WALKABLE = auto()
         DRIVABLE = auto()
         WATER = auto()
-        HILL = auto()
+
+    TERRAIN_FLAGS = {
+        TerrainType.FOREST: Flag.OPAQUE | Flag.WALKABLE,
+        TerrainType.ROAD: Flag.WALKABLE,
+        TerrainType.FIELD: Flag.WALKABLE,
+        TerrainType.WATER: Flag.WATER,
+        TerrainType.BUILDING: Flag.OPAQUE | Flag.WALKABLE,
+    }
+
+    vertices: list[Vec2]
+    terrain_type: TerrainType
+    is_closed_loop: bool = True
 
 
 @dataclass

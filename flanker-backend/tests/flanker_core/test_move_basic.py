@@ -62,7 +62,7 @@ def fixture() -> Fixture:
         ),
     )
 
-    # 10x10 opaque box (not walkable)
+    # 10x10 not walkable box
     gs.add_entity(
         Transform(position=Vec2(0, 0), degrees=0),
         TerrainFeature(
@@ -72,7 +72,7 @@ def fixture() -> Fixture:
                 Vec2(10, 10),
                 Vec2(0, 10),
             ],
-            flag=TerrainFeature.Flag.OPAQUE,
+            terrain_type=TerrainFeature.TerrainType.WATER,
         ),
     )
 
@@ -86,7 +86,7 @@ def fixture() -> Fixture:
                 Vec2(-10, -10),
                 Vec2(0, -10),
             ],
-            flag=TerrainFeature.Flag.WALKABLE,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
 

@@ -40,19 +40,21 @@ class MoveSystem:
         if move_unit.status != CombatUnit.Status.ACTIVE:
             return InvalidAction.INACTIVE_UNIT
 
-        # Check move action though correct terrain type
+        # Define the correct terrain masks that can move through
         movable_mask = 0
         match move_controls.move_type:
             case MoveControls.MoveType.FOOT:
                 movable_mask = TerrainFeature.Flag.WALKABLE
 
+        # Check move action though correct terrain type
         invalid_obstacles: list[list[Vec2]] = []
         for _, boundary in gs.query(MapBoundary):
             vertices = list(boundary.vertices) + [boundary.vertices[0]]
             invalid_obstacles.append(vertices)
 
         for _, terrain, terrain_transform in gs.query(TerrainFeature, Transform):
-            if (terrain.flag & movable_mask) != 0:
+            terrain_flag = TerrainFeature.TERRAIN_FLAGS[terrain.terrain_type]
+            if (terrain_flag & movable_mask) != 0:
                 continue
             vertices = TransformUtils.apply(terrain.vertices, terrain_transform)
             if terrain.is_closed_loop:
