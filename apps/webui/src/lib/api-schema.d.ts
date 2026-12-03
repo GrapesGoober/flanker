@@ -355,6 +355,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/rpc/experiment/get-tree-payoff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get Tree Payoff
+         * @description Have AI perform an action and returns the mutated view state.
+         */
+        post: operations["get_tree_payoff_api_rpc_experiment_get_tree_payoff_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -972,10 +992,22 @@ export interface components {
         TranspositionTestResponse: {
             /** Keyissame */
             keyIsSame: boolean;
-            /** Actionavalue */
-            actionAValue: number;
-            /** Actionbvalue */
-            actionBValue: number;
+        };
+        /**
+         * TreePayoffRequest
+         * @description Request model for game-tree payoff value.
+         */
+        TreePayoffRequest: {
+            /** State */
+            state: string;
+        };
+        /**
+         * TreePayoffResponse
+         * @description Response model for game-tree payoff value.
+         */
+        TreePayoffResponse: {
+            /** Payoffvalue */
+            payoffValue: number;
         };
         /** ValidationError */
         ValidationError: {
@@ -1579,6 +1611,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TranspositionTestResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tree_payoff_api_rpc_experiment_get_tree_payoff_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TreePayoffRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TreePayoffResponse"];
                 };
             };
             /** @description Validation Error */
