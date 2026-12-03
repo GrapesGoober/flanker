@@ -297,7 +297,8 @@ class LosSystem:
         # Currently, only terrains are needed for obstacles.
         # This might not be the case as the game grows.
         for obstacle_id, terrain, transform in gs.query(TerrainFeature, Transform):
-            if terrain.flag & mask:
+            terrain_flag = TerrainFeature.TERRAIN_FLAGS[terrain.terrain_type]
+            if terrain_flag & mask:
                 vertices = TransformUtils.apply(terrain.vertices, transform)
                 if terrain.is_closed_loop:
                     vertices.append(vertices[0])

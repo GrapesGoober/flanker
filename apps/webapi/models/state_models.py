@@ -1,7 +1,11 @@
 from enum import Enum
 from uuid import UUID
 
-from flanker_core.models.components import CombatUnit, InitiativeState
+from flanker_core.models.components import (
+    CombatUnit,
+    InitiativeState,
+    TerrainFeature,
+)
 from flanker_core.models.vec2 import Vec2
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -54,16 +58,6 @@ class GameViewStateResponseModel(BaseModel, CamelCaseConfig):
     json_state: str
 
 
-class TerrainType(Enum):
-    """Supported terrain types."""
-
-    FOREST = "FOREST"
-    ROAD = "ROAD"
-    FIELD = "FIELD"
-    WATER = "WATER"
-    BUILDING = "BUILDING"
-
-
 class TerrainModel(BaseModel, CamelCaseConfig):
     """Represents a view of terrain feature in the game."""
 
@@ -71,7 +65,7 @@ class TerrainModel(BaseModel, CamelCaseConfig):
     position: Vec2
     degrees: float
     vertices: list[Vec2]
-    terrain_type: TerrainType
+    terrain_type: TerrainFeature.TerrainType
 
 
 class MapViewStateModel(BaseModel, CamelCaseConfig):

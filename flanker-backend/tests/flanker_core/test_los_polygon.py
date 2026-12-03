@@ -21,7 +21,6 @@ def fixture() -> Fixture:
     gs = GameState()
 
     # Two intersecting terrains.
-    flag = TerrainFeature.Flag.OPAQUE
     gs.add_entity(
         Transform(position=Vec2(0, 0), degrees=0),
         TerrainFeature(
@@ -31,7 +30,7 @@ def fixture() -> Fixture:
                 Vec2(-5, 5),
                 Vec2(0, 0),
             ],
-            flag=flag,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
     gs.add_entity(
@@ -43,7 +42,7 @@ def fixture() -> Fixture:
                 Vec2(0, 5),
                 Vec2(5, 0),
             ],
-            flag=flag,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
     # 2000x2000 boundary

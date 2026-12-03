@@ -23,9 +23,8 @@
           { "x": 4.0, "y": 15.5 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "8dd5db9a-9bf0-4189-b346-c95b4797422e": {
       "Transform": { "position": { "x": 61.5, "y": 147.0 }, "degrees": 0.0 },
@@ -42,9 +41,8 @@
           { "x": 12.0, "y": -7.0 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "40b74213-627e-4db7-b7de-e15118f734f3": {
       "Transform": {
@@ -63,9 +61,8 @@
           { "x": 14.799359576034107, "y": 7.834955069665114 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "c99b8063-aff1-4c37-a1bc-659e2ed812cb": {
       "Transform": {
@@ -80,9 +77,8 @@
           { "x": 17.846286547570543, "y": 43.52752816480621 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "fd90908b-7814-472b-94a2-39d7d43abbb2": {
       "Transform": {
@@ -97,9 +93,8 @@
           { "x": -9.140780914609309, "y": 38.30422478502946 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     }
   }
 }

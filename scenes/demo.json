@@ -318,10 +318,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "2e967de4-797d-41c9-981b-6df1eefac9c0": {
@@ -352,10 +349,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "3351b33a-61cc-410e-8aef-203d15e04908": {
@@ -386,10 +380,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "d1deb60b-856a-4d72-ae29-a1ea3fba42cf": {
@@ -420,10 +411,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "2d87d952-46a4-4ef2-b9bd-127b4e2193bb": {
@@ -454,10 +442,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "baad5327-6b58-491c-83b9-c6459f84f36f": {
@@ -488,10 +473,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "4449eaf0-aa3c-406c-bffd-fd83816c6589": {
@@ -522,10 +504,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "bef5be7a-892a-4a4b-acf8-af9ed576f318": {
@@ -556,10 +535,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "7795ff19-af61-46f2-86fa-6567a9848922": {
@@ -590,10 +566,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "83406afa-ddc8-4273-a6ca-dd9ff3afac21": {
@@ -624,10 +597,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "44cfc732-da74-4ecf-b319-fe29d0b5eb98": {
@@ -710,10 +680,7 @@
           }
         ],
         "is_closed_loop": false,
-        "flag": 6
-      },
-      "TerrainTypeTag": {
-        "type": "ROAD"
+        "terrain_type": "ROAD"
       }
     },
     "2b855118-210e-4589-8361-de79d524cdd6": {
@@ -784,10 +751,7 @@
           }
         ],
         "is_closed_loop": false,
-        "flag": 6
-      },
-      "TerrainTypeTag": {
-        "type": "ROAD"
+        "terrain_type": "ROAD"
       }
     },
     "d22ccc76-0657-4d4b-b45c-ff7e29fcb250": {
@@ -850,10 +814,7 @@
           }
         ],
         "is_closed_loop": false,
-        "flag": 6
-      },
-      "TerrainTypeTag": {
-        "type": "ROAD"
+        "terrain_type": "ROAD"
       }
     },
     "0b9d6919-2386-43fb-a4f0-04ae60f0d102": {
@@ -932,10 +893,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "221b93c6-279c-4a50-afba-56b768d273a1": {
@@ -994,10 +952,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "2319d3e0-5523-45e5-9eca-4ecc861eda17": {
@@ -1068,10 +1023,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "7988117f-7ee8-4008-82e0-c5bff106b9af": {
@@ -1166,10 +1118,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "ca84c665-9900-4b90-9f36-51620a419c73": {
@@ -1244,10 +1193,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "6dfef329-b427-420e-9bc0-d670b168604c": {
@@ -1330,10 +1276,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "240944fc-8374-4062-9377-fc35ca6fa2ff": {
@@ -1408,10 +1351,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "fde4a873-f006-4c84-8ea1-3140a071412b": {
@@ -1470,10 +1410,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "2f4c35a7-0e58-4594-9e95-18df68c95162": {
@@ -1540,10 +1477,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "81f27bd9-7971-433f-9fa0-324d44b0dd2f": {
@@ -1598,10 +1532,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "548f943e-7b5c-47ae-89f0-e8cceb80f258": {
@@ -1660,10 +1591,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "9c94efbd-0aa8-4775-9558-af0c71ad2610": {
@@ -1742,10 +1670,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "62805c5b-70ad-4adf-a912-0b698acf64ab": {
@@ -1804,10 +1729,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "d7ae7ae3-0f65-4716-b64d-60552a406dda": {
@@ -1874,10 +1796,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "c420fdbe-66c9-4038-9b59-7c37b542d79d": {
@@ -1948,10 +1867,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "7d6c601e-f8da-46c3-9263-654c9a739f9a": {
@@ -2038,10 +1954,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "02728ae0-856e-43f8-9ad7-38ef1e1932c7": {
@@ -2132,10 +2045,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "9b437116-12e4-473b-9b0e-7d952fd01ebb": {
@@ -2234,10 +2144,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "f9893637-7889-4642-8e11-39df62ece82d": {
@@ -2320,10 +2227,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "6f08805a-7bb2-43e4-b6e5-c5f83d6644c1": {
@@ -2414,10 +2318,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "c53c0bbf-a3d5-4559-8021-0e58b19dc57a": {
@@ -2528,10 +2429,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "007e87e3-d530-45a7-9f8f-c680c3ee7306": {
@@ -2646,10 +2544,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "d28984a2-5380-401c-900c-076ff682f60b": {
@@ -2760,10 +2655,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "838f4c2c-dd41-4283-a0e3-ffa7d71ed004": {
@@ -2850,10 +2742,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 2
-      },
-      "TerrainTypeTag": {
-        "type": "FIELD"
+        "terrain_type": "FIELD"
       }
     },
     "0260186a-31dc-483a-be32-85f1af554bf0": {
@@ -2884,10 +2773,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "125cd54c-37e5-442f-a0eb-353d26fd2fab": {
@@ -2918,10 +2804,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "BUILDING"
+        "terrain_type": "BUILDING"
       }
     },
     "01f59fa6-ff78-4313-a3d5-d0226c31e457": {
@@ -3008,10 +2891,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "e8229ecb-bc7e-4a1f-997d-2aadb29a43b8": {
@@ -3078,10 +2958,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "3681b2ac-1ebe-497e-a121-b12734383857": {
@@ -3156,10 +3033,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "3f083be3-c767-4d1d-aa23-e2e7cadffc78": {
@@ -3282,10 +3156,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "a29c57ca-f7d5-40c6-a3a8-fcbce3ccd39f": {
@@ -3348,10 +3219,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "c279263e-67c0-4553-bea4-09d6c699fc1f": {
@@ -3434,10 +3302,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "4a19f452-1458-428e-adc9-a8f388948d3a": {

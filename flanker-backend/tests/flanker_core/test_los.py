@@ -47,7 +47,6 @@ def fixture() -> Fixture:
         MoveControls(),
     )
 
-    flag = TerrainFeature.Flag.OPAQUE | TerrainFeature.Flag.WALKABLE
     # 10x10 opaque box
     gs.add_entity(
         Transform(position=Vec2(0, 0), degrees=0),
@@ -58,7 +57,7 @@ def fixture() -> Fixture:
                 Vec2(10, 10),
                 Vec2(0, 10),
             ],
-            flag=flag,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
     # 5x5 opaque box to the left
@@ -71,7 +70,7 @@ def fixture() -> Fixture:
                 Vec2(-10, 5),
                 Vec2(-5, 5),
             ],
-            flag=flag,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
 

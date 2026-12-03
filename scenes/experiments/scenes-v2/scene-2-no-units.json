@@ -24,9 +24,8 @@
           { "x": 0.9896309330796953, "y": 77.1912127802143 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "d8fd9ec9-fe52-4a35-a490-81fc38b7a42e": {
       "Transform": {
@@ -43,9 +42,8 @@
           { "x": -33.97732870240202, "y": 26.720035193151105 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "2711e1a8-ee78-46c7-8d70-cf8361ab454b": {
       "Transform": {
@@ -64,9 +62,8 @@
           { "x": -31.999999999999993, "y": 0.0 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "6a283108-bdf0-4587-8dcf-6f0460f0c4b0": {
       "Transform": {
@@ -84,9 +81,8 @@
           { "x": -18.5, "y": 0.0 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "e2f24cba-1505-4a0b-b8bd-dfd2fb7e0370": {
       "Transform": {
@@ -102,9 +98,8 @@
           { "x": 18.94645708137996, "y": 18.56752793975238 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "eb1e5142-d69a-48b8-9c16-1ae6d3f944ec": {
       "Transform": {
@@ -123,9 +118,8 @@
           { "x": 21.32848880075501, "y": -0.8705505632961241 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "4a9a7280-301e-4a59-b45f-3b5f60bebc44": {
       "Transform": {
@@ -142,9 +136,8 @@
           { "x": -9.576056196257355, "y": -21.76376408240307 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     }
   }
 }

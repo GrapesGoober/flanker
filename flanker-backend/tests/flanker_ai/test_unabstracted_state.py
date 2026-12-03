@@ -128,7 +128,7 @@ def fixture() -> Fixture:
                 Vec2(20, 20),
                 Vec2(-20, 20),
             ],
-            flag=TerrainFeature.Flag.OPAQUE,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
         TerrainTypeTag(type="FOREST"),
     )

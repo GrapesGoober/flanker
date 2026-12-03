@@ -115,7 +115,7 @@ def fixture() -> Fixture:
                 Vec2(5, 5),
                 Vec2(-5, 5),
             ],
-            flag=TerrainFeature.Flag.OPAQUE,
+            terrain_type=TerrainFeature.TerrainType.FOREST,
         ),
     )
     # 40x40 boundary
