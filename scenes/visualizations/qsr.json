@@ -47,9 +47,8 @@
           { "x": -18.693028735949312, "y": -2.639015821545783 }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": { "type": "FOREST" }
+        "terrain_type": "FOREST"
+      }
     },
     "401bd421-bad7-49ca-98c3-e657d3aef6d7": {
       "Transform": {

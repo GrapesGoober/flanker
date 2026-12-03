@@ -174,10 +174,7 @@
           }
         ],
         "is_closed_loop": true,
-        "flag": 3
-      },
-      "TerrainTypeTag": {
-        "type": "FOREST"
+        "terrain_type": "FOREST"
       }
     },
     "e309659d-0b2f-4c5f-9b54-0189783966b0": {},
