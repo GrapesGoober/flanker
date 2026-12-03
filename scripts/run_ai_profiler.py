@@ -50,7 +50,7 @@ if __name__ == "__main__":
         scene_names=[
             "experiment-settings",
             "scene-v2-1",
-            "blue-grid-75-r0-expectimax",
+            "blue-grid-33-los-filter-r1",
             "red-rh",
         ]
     )
@@ -65,19 +65,22 @@ if __name__ == "__main__":
         # else:
         #     print(f"Winner is {result.winner}")
         initiative = ActionSystem.get_initiative(gs)
-        AiSystem.perform_action(gs, faction=initiative)
+        action_result = AiSystem.perform_action(gs, faction=initiative)
+        if action_result != None:
+            if action_result.policy_log != None:
+                print(action_result.policy_log.tree_size)
 
-    # from timeit import timeit
+    from timeit import timeit
 
-    # exec_time = timeit(run_perf_test, number=1)
-    # print(f"Execution time: {exec_time:.6f} seconds")
+    exec_time = timeit(run_perf_test, number=1)
+    print(f"Execution time: {exec_time:.6f} seconds")
 
-    import cProfile
-    import pstats
+    # import cProfile
+    # import pstats
 
-    prof_file = "./scripts/outputs/ai-perftest.prof"
-    cProfile.run("run_perf_test()", sort="cumtime", filename=prof_file)
-    p = pstats.Stats(prof_file)
-    p.strip_dirs()
-    p.sort_stats("cumtime")
-    p.print_stats(20)
+    # prof_file = "./scripts/outputs/ai-perftest.prof"
+    # cProfile.run("run_perf_test()", sort="cumtime", filename=prof_file)
+    # p = pstats.Stats(prof_file)
+    # p.strip_dirs()
+    # p.sort_stats("cumtime")
+    # p.print_stats(20)

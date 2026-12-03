@@ -351,6 +351,8 @@ def get_tree_payoff_value(
                 raise RuntimeError("AI can't perform action!")
             if result.policy_log is None:
                 raise RuntimeError("Expects a search policy log from AI.")
+            log_message(f"tree took {result.action_runtime_seconds} seconds")
+            log_message(f"\t and {result.policy_log.tree_size} nodes")
             return result.policy_log.action_value
         case _:
             request_model = ApiTreePayoffRequest(

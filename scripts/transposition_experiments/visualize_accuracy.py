@@ -22,11 +22,16 @@ class AccuracyTally:
     false_positives: int
     false_negatives: int
     true_negatives: int
+    is_total: bool = False
 
     def to_row(self) -> dict[str, str | int]:
         return {
             "Key Method": self.key_method_name,
-            "Input States": f"{self.state_populating_method_name}-{self.map_name}",
+            "Input Sequence": (
+                "Total"
+                if self.is_total
+                else f"{self.state_populating_method_name}-{self.map_name}"
+            ),
             "TP": self.true_positives,
             "TN": self.true_negatives,
             "FP": self.false_positives,
@@ -42,10 +47,12 @@ def main() -> None:
     )
     results_root_path = Path("./scripts/outputs/transposition-experiment-results/")
     experiment_names = get_experiment_names(experiment_set)
-    df = get_formatted_table(
+    tallies = get_formatted_table(
         results_root_path,
         experiment_names,
     )
+    totals = get_totals_per_method(tallies)
+    df = pd.DataFrame([record.to_row() for record in tallies + totals])
     latex_table = df.to_latex(index=False)
     for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
         latex_table = latex_table.replace(rule, "\\hline")
@@ -58,7 +65,7 @@ def main() -> None:
 def get_formatted_table(
     results_root_path: Path,
     experiment_names: list[str],
-) -> pd.DataFrame:
+) -> list[AccuracyTally]:
     tally_records: list[AccuracyTally] = []
     for experiment_name in experiment_names:
         metadata_path = results_root_path / f"{experiment_name}-metadata.json"
@@ -75,7 +82,36 @@ def get_formatted_table(
             record.map_name,
         )
     )
-    return pd.DataFrame([record.to_row() for record in tally_records])
+    return tally_records
+
+
+def get_totals_per_method(
+    tallies: list[AccuracyTally],
+) -> list[AccuracyTally]:
+    """
+    Aggregates the total TP, TN, FP, FN values per each unique key methods.
+    """
+    totals_by_method: dict[str, AccuracyTally] = {}
+    for tally in tallies:
+        totals_by_method.setdefault(
+            tally.key_method_name,
+            AccuracyTally(
+                key_method_name=tally.key_method_name,
+                map_name="",
+                state_populating_method_name="",
+                true_positives=0,
+                false_positives=0,
+                false_negatives=0,
+                true_negatives=0,
+                is_total=True,
+            ),
+        )
+        total = totals_by_method[tally.key_method_name]
+        total.true_positives += tally.true_positives
+        total.false_positives += tally.false_positives
+        total.false_negatives += tally.false_negatives
+        total.true_negatives += tally.true_negatives
+    return list(totals_by_method.values())
 
 
 def get_experiment_results(
@@ -141,7 +177,12 @@ def get_accuracy_tally(
         true_negatives=0,
     )
     for result in results:
-        tree_results_match = isclose(result.tree_a_payoff, result.tree_b_payoff)
+        tree_results_match = isclose(
+            result.tree_a_payoff,
+            result.tree_b_payoff,
+            rel_tol=1e-2,
+        )
+
         if result.key_is_same:
             if tree_results_match:
                 tally.true_positives += 1
