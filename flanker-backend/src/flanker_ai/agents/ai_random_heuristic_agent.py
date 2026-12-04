@@ -19,7 +19,7 @@ class AiRandomHeuristicAgent:
     @staticmethod
     def perform_action(
         gs: GameState,
-    ) -> AiRandomHeuristicAgent.AgentActionResult | None:
+    ) -> AgentActionResult | None:
         initiative = ActionSystem.get_initiative(gs)
 
         units = list(gs.query(CombatUnit))
