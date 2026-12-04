@@ -12,14 +12,14 @@ from flanker_core.systems.action_system import ActionSystem
 class AiRandomHeuristicAgent:
 
     @dataclass
-    class ActionResult:
+    class AgentActionResult:
         action: Action
         result: ActionResult
 
     @staticmethod
     def perform_action(
         gs: GameState,
-    ) -> ActionResult | None:
+    ) -> AiRandomHeuristicAgent.AgentActionResult | None:
         initiative = ActionSystem.get_initiative(gs)
 
         units = list(gs.query(CombatUnit))
@@ -38,7 +38,7 @@ class AiRandomHeuristicAgent:
             result = ActionSystem.perform(gs, fire_action)
             if not isinstance(result, InvalidAction):
                 return deepcopy(
-                    AiRandomHeuristicAgent.ActionResult(
+                    AiRandomHeuristicAgent.AgentActionResult(
                         action=fire_action,
                         result=result,
                     )
@@ -68,7 +68,7 @@ class AiRandomHeuristicAgent:
             result = ActionSystem.perform(gs, move_action)
             if not isinstance(result, InvalidAction):
                 return deepcopy(
-                    AiRandomHeuristicAgent.ActionResult(
+                    AiRandomHeuristicAgent.AgentActionResult(
                         action=move_action,
                         result=result,
                     )
