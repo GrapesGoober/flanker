@@ -1,8 +1,7 @@
 pytest~=8.0
 fastapi[standard]
-numpy==2.2.*
-numba==0.61.*
-matplotlib==3.11.0
+numpy==2.5.5
+numba==0.68.*
 plotnine==0.15.9
 seaborn==0.13.2
 requests==2.34.2
