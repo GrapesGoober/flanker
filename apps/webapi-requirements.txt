@@ -1,4 +1,4 @@
 fastapi
-numpy==2.2.*
-numba==0.61.*
+numpy==2.5.*
+numba==0.68.*
 ../flanker-backend
