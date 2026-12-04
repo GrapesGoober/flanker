@@ -36,7 +36,7 @@ class MctsTreeEdgeModel(BaseModel, CamelCaseConfig):
     """An MCTS tree edge."""
 
     action: ActionModel
-    node: "MctsTreeNodeModel"
+    node: MctsTreeNodeModel
 
 
 class MctsTreeNodeModel(BaseModel, CamelCaseConfig):
@@ -67,7 +67,7 @@ class MinimaxTreeEdgeModel(BaseModel, CamelCaseConfig):
     "A Minimax tree edge."
 
     action: ActionModel
-    node: "MinimaxTreeNodeModel"
+    node: MinimaxTreeNodeModel
     best_score: float
 
 
@@ -83,7 +83,7 @@ class ExpectimaxTreeOutcomeModel(BaseModel, CamelCaseConfig):
     """A probabilistic outcome of an expectimax action."""
 
     probability: float
-    node: "ExpectimaxTreeNodeModel"
+    node: ExpectimaxTreeNodeModel
     score: float
 
 

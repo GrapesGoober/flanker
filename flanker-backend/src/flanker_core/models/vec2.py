@@ -10,26 +10,26 @@ class Vec2:
     x: float
     y: float
 
-    def __add__(self, other: "Vec2") -> "Vec2":
+    def __add__(self, other: Vec2) -> Vec2:
         return Vec2(self.x + other.x, self.y + other.y)
 
-    def __sub__(self, other: "Vec2") -> "Vec2":
+    def __sub__(self, other: Vec2) -> Vec2:
         return Vec2(self.x - other.x, self.y - other.y)
 
-    def __rsub__(self, other: "Vec2") -> "Vec2":
+    def __rsub__(self, other: Vec2) -> Vec2:
         return Vec2(other.x - self.x, other.y - self.y)
 
-    def __mul__(self, scalar: float) -> "Vec2":
+    def __mul__(self, scalar: float) -> Vec2:
         return Vec2(self.x * scalar, self.y * scalar)
 
-    def __truediv__(self, scalar: float) -> "Vec2":
+    def __truediv__(self, scalar: float) -> Vec2:
         return Vec2(self.x / scalar, self.y / scalar)
 
-    def cross(self, other: "Vec2") -> float:
+    def cross(self, other: Vec2) -> float:
         """Returns a cross product with another vector."""
         return self.x * other.y - self.y * other.x
 
-    def dot(self, other: "Vec2") -> float:
+    def dot(self, other: Vec2) -> float:
         """Returns a dot product with another vector."""
         return self.x * other.x + self.y * other.y
 
@@ -37,12 +37,12 @@ class Vec2:
         """Returns a length (norm) of this vector."""
         return sqrt(self.x**2 + self.y**2)
 
-    def normalized(self) -> "Vec2":
+    def normalized(self) -> Vec2:
         """Returns a new normalized vector."""
         length = self.length()
         return self / length if length else Vec2(0, 0)
 
-    def rotated(self, degrees: float) -> "Vec2":
+    def rotated(self, degrees: float) -> Vec2:
         """Returns a new vector rotated by `degrees`."""
         radians = math.radians(degrees)
         cos_a = math.cos(radians)
@@ -53,7 +53,7 @@ class Vec2:
             self.x * sin_a + self.y * cos_a,
         )
 
-    def angle_to(self, other: "Vec2") -> float:
+    def angle_to(self, other: Vec2) -> float:
         """
         Returns the angle from this point to another point in degrees,
         counter-clockwise from the positive X axis, range [-180, 180]
@@ -62,7 +62,7 @@ class Vec2:
 
     def is_close(
         self,
-        other: "Vec2",
+        other: Vec2,
         abs_tol: float = 1e-9,
         rel_tol: float = 1e-9,
     ) -> bool:

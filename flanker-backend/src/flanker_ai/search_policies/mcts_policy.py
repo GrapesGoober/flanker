@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 import math
 from dataclasses import dataclass
 from typing import Callable
@@ -11,7 +9,7 @@ from flanker_core.models.components import InitiativeState
 @dataclass
 class MctsTreeNode[TAction]:
     state: ISearchState[TAction]
-    parent: "MctsTreeNode[TAction] | None"
+    parent: MctsTreeNode[TAction] | None
 
     children: list["MctsTreeNode[TAction]"]
     unexpanded_actions: list[TAction]

@@ -77,7 +77,7 @@ class MinimaxPolicy[TAction]:
         depth_remaining: int,
         alpha: float,
         beta: float,
-        counter: "count[int]",
+        counter: count[int],
         transposition_table: dict[object, _TranspositionEntry] | None,
         log_tree_to_append: MinimaxTreeNode[TAction] | None,
     ) -> tuple[float, TAction | None]:
@@ -157,7 +157,7 @@ class MinimaxPolicy[TAction]:
         new_branch_depth: int,
         alpha: float,
         beta: float,
-        counter: "count[int]",
+        counter: count[int],
         transposition_table: dict[object, _TranspositionEntry] | None,
         log_tree_to_append: MinimaxTreeNode[TAction] | None,
     ) -> float:

@@ -79,7 +79,7 @@ class ExpectimaxPolicy[TAction]:
     def _search(
         state: ISearchState[TAction],
         depth_remaining: int,
-        counter: "count[int]",
+        counter: count[int],
         transposition_table: dict[object, _TranspositionEntry] | None,
         log_tree_to_append: ExpectimaxTreeNode[TAction] | None,
     ) -> tuple[float, TAction | None]:
@@ -156,7 +156,7 @@ class ExpectimaxPolicy[TAction]:
     def _get_payoff_score(
         state: ISearchState[TAction],
         new_branch_depth: int,
-        counter: "count[int]",
+        counter: count[int],
         transposition_table: dict[object, _TranspositionEntry] | None,
         log_tree_to_append: ExpectimaxTreeNode[TAction] | None,
     ) -> float:
