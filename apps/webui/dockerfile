@@ -9,6 +9,4 @@ COPY ./apps/webui/ ./
 
 RUN npm run build
 
-EXPOSE 5173
-
 CMD ["node", "build"]
