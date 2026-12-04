@@ -1,7 +1,12 @@
+# This is toml config for Vercel Functions CI/CD.
+# Vercel has pretty easy setup, but I feel it's quite limiting.
+
 [tool.vercel]
 entrypoint = "webapi:app"
 
 [project]
 name = "project-flanker"
 version = "0.1.0"
-requires-python = "~=3.15"
+
+# Vercel doesn't support 3.15 yet
+requires-python = ">=3.14"
