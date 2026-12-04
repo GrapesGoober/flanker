@@ -7,8 +7,7 @@ RUN npm ci
 
 COPY ./apps/webui/ ./
 
-ARG VITE_WEBAPI_URL
-RUN test -n "$VITE_WEBAPI_URL" && npm run build
+RUN npm run build
 
 EXPOSE 5173
 
