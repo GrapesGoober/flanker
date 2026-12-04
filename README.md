@@ -7,7 +7,7 @@ Flanker is a web-app strategy game adaptation of Arty Concliffe's **_Crossfire_*
 ### Prerequisites
 
 - Node.js and npm (for the `webui`)
-- Python 3.13+ (for the `flanker-backend` package and the `webapi` app)
+- Python 3.15+ (for the `flanker-backend` package and the `webapi` app)
 
 ### Development Installation
 
