@@ -24,7 +24,7 @@ class MatchResultRecordModel(BaseModel):
     action_results: list[AiActionResultRecordModel]
 
 
-class ExperimentMetadata(BaseModel):
+class MatchExperimentMetadata(BaseModel):
     """Metadata of an experiment run."""
 
     n_matches: int
@@ -32,7 +32,7 @@ class ExperimentMetadata(BaseModel):
     red_config: AiConfigComponent
 
 
-class ExperimentSetConfig(BaseModel):
+class MatchExperimentSetConfig(BaseModel):
     """Input config model for entire experiment-set run."""
 
     scene_configs: list[str]

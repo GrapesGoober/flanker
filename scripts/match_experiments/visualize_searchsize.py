@@ -7,7 +7,7 @@ import pandas as pd
 from flanker_core.models.components import InitiativeState
 from match_experiments.experiment_models import (
     AiSearchLogRecordModel,
-    ExperimentSetConfig,
+    MatchExperimentSetConfig,
     MatchResultRecordModel,
 )
 from plotnine import (
@@ -70,13 +70,13 @@ def visualize_search_size() -> None:
     plot.save("scripts/outputs/visualize-grid-search-size.png")
 
 
-def get_config(config_path: str) -> ExperimentSetConfig:
+def get_config(config_path: str) -> MatchExperimentSetConfig:
     with open(config_path, "r") as f:
-        return ExperimentSetConfig.model_validate_json(f.read())
+        return MatchExperimentSetConfig.model_validate_json(f.read())
 
 
 def get_experiment_names(
-    experiment_set: ExperimentSetConfig,
+    experiment_set: MatchExperimentSetConfig,
 ) -> list[str]:
     return [
         "-".join(name for name in combination)

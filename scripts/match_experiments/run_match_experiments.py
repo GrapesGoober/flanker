@@ -19,8 +19,8 @@ from flanker_core.models.components import InitiativeState
 from match_experiments.experiment_models import (
     AiActionResultRecordModel,
     AiSearchLogRecordModel,
-    ExperimentMetadata,
-    ExperimentSetConfig,
+    MatchExperimentMetadata,
+    MatchExperimentSetConfig,
     MatchResultRecordModel,
 )
 from pydantic import BaseModel, ConfigDict
@@ -152,9 +152,9 @@ def run_match_experiments() -> None:
             )
 
 
-def get_config(config_path: str) -> ExperimentSetConfig:
+def get_config(config_path: str) -> MatchExperimentSetConfig:
     with open(config_path, "r") as f:
-        return ExperimentSetConfig.model_validate_json(f.read())
+        return MatchExperimentSetConfig.model_validate_json(f.read())
 
 
 def run_match(
@@ -229,7 +229,7 @@ def run_match(
 
 
 def get_experiments(
-    experiment_set: ExperimentSetConfig,
+    experiment_set: MatchExperimentSetConfig,
 ) -> list[_ExperimentConfig]:
     return [
         _ExperimentConfig(
@@ -303,7 +303,7 @@ def init_metadata_file(
     # Save file
     with open(file_path, "w") as f:
         f.write(
-            ExperimentMetadata(
+            MatchExperimentMetadata(
                 n_matches=0,
                 blue_config=blue_config,
                 red_config=red_config,
@@ -314,7 +314,7 @@ def init_metadata_file(
 def get_metadata(
     experiment_name: str,
     results_root_path: str,
-) -> ExperimentMetadata:
+) -> MatchExperimentMetadata:
     file_path = Path(results_root_path) / f"{experiment_name}-metadata.json"
     if not Path(file_path).is_file():
         raise Exception(f"Metadata file for {experiment_name} does not exist")
@@ -323,12 +323,12 @@ def get_metadata(
         file_data = f.read()
         if file_data == "":
             raise Exception(f"{file_path} file empty?!")
-        return ExperimentMetadata.model_validate_json(file_data)
+        return MatchExperimentMetadata.model_validate_json(file_data)
 
 
 def update_metadata(
     experiment_name: str,
-    metadata: ExperimentMetadata,
+    metadata: MatchExperimentMetadata,
     results_root_path: str,
 ) -> None:
     file_path = Path(results_root_path) / f"{experiment_name}-metadata.json"
