@@ -43,9 +43,9 @@ class AccuracyTally:
 
 def main() -> None:
     experiment_set = get_config(
-        config_path="./apps/scripts/configs/transposition-experiment-config.json",
+        config_path="./scripts/configs/transposition-experiment-config.json",
     )
-    results_root_path = Path("./apps/scripts/outputs/transposition-experiment-results/")
+    results_root_path = Path("./scripts/outputs/transposition-experiment-results/")
     experiment_names = get_experiment_names(experiment_set)
     tallies = get_formatted_table(
         results_root_path,
@@ -56,7 +56,7 @@ def main() -> None:
     latex_table = df.to_latex(index=False)
     for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
         latex_table = latex_table.replace(rule, "\\hline")
-    Path("./apps/scripts/outputs/confusion-matrix.tex").write_text(
+    Path("scripts/outputs/confusion-matrix.tex").write_text(
         latex_table,
         encoding="utf-8",
     )

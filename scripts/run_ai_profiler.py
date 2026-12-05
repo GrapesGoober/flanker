@@ -78,7 +78,7 @@ if __name__ == "__main__":
     # import cProfile
     # import pstats
 
-    # prof_file = "./apps/scripts/outputs/ai-perftest.prof"
+    # prof_file = "./scripts/outputs/ai-perftest.prof"
     # cProfile.run("run_perf_test()", sort="cumtime", filename=prof_file)
     # p = pstats.Stats(prof_file)
     # p.strip_dirs()
