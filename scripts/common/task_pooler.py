@@ -8,7 +8,7 @@ from typing import Literal
 class TaskPooler:
 
     # TODO: are there ways to not make this global?
-    # Define this in a scoped context? Context dataclass?
+    # Define this in a scoped context? Context dataclass? Pass down as argument?
     # It needs to be something shared and mutable though.
     _log_file_path: str | None = None
     _log_lock: LockType | None = None

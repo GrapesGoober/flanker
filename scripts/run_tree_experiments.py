@@ -1,4 +1,4 @@
-from tree_experiments.run_tree_experiments import run_tree_experiments
+from tree_experiments.tree_experiments import run_tree_experiments
 
 
 def main() -> None:

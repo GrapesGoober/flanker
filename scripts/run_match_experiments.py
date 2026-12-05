@@ -1,4 +1,4 @@
-from match_experiments.run_match_experiments import run_match_experiments
+from match_experiments.match_experiments import run_match_experiments
 
 
 def main() -> None:
