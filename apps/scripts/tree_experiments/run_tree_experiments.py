@@ -29,9 +29,9 @@ _log_lock: LockType | None = None
 
 def main() -> None:
     experiment_set = get_config(
-        config_path="./scripts/configs/tree-experiment-config.json",
+        config_path="./apps/scripts/configs/tree-experiment-config.json",
     )
-    results_root_path = Path("./scripts/outputs/tree-experiment-results/")
+    results_root_path = Path("./apps/scripts/outputs/tree-experiment-results/")
 
     # Configs parallel-safe logs
     log_file_path = results_root_path / "run_transposition_experiment.log"

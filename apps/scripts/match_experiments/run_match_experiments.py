@@ -100,12 +100,12 @@ def log_message(message: str) -> None:
 
 
 def main() -> None:
-    results_root_path = "./scripts/outputs/match-experiment-results/"
+    results_root_path = "./apps/scripts/outputs/match-experiment-results/"
     log_file_path = Path(results_root_path) / "run_ai_experiment.log"
     log_file_path.parent.mkdir(parents=True, exist_ok=True)
 
     experiment_set = get_config(
-        config_path="./scripts/configs/match-experiment-config.json",
+        config_path="./apps/scripts/configs/match-experiment-config.json",
     )
     experiments = get_experiments(experiment_set)
 
