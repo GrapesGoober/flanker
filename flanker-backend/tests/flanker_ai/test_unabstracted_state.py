@@ -1,6 +1,4 @@
-from dataclasses import dataclass, is_dataclass
-from inspect import isclass
-from pathlib import Path
+from dataclasses import dataclass
 from typing import Literal
 from uuid import UUID
 
@@ -16,7 +14,6 @@ from flanker_ai.config_models import (
     UnabstractedStateConfig,
 )
 from flanker_core.gamestate import GameState
-from flanker_core.models import components
 from flanker_core.models.actions import FireAction, MoveAction
 from flanker_core.models.components import (
     AssaultControls,
@@ -33,7 +30,6 @@ from flanker_core.models.components import (
 )
 from flanker_core.models.outcomes import FireOutcomes
 from flanker_core.models.vec2 import Vec2
-from flanker_core.serializer import Serializer
 from flanker_core.systems.action_system import ActionSystem
 
 
@@ -302,27 +298,3 @@ def test_optimal_actions(
     assert isinstance(
         last_action_result.best_action, FireAction
     ), "AI must fire at the enemy once."
-
-
-def test_serialize_file(
-    fixture: Fixture,
-) -> None:
-    add_agent_config(
-        fixture.gs,
-        use_transposition_table=True,
-    )
-    file_path = Path("scenes\\local\\test-expectimax.json")
-    component_types = [
-        component
-        for _, component in vars(components).items()
-        if isclass(component) and is_dataclass(component)
-    ]
-    component_types += [TerrainTypeTag, AiConfigComponent]
-    with file_path.open("w") as f:
-        f.write(
-            Serializer.serialize(
-                entities=fixture.gs.dump(),
-                component_types=component_types,
-                indent=2,
-            )
-        )
