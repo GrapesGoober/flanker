@@ -1,34 +1,10 @@
-from dataclasses import is_dataclass
-from inspect import isclass
-from typing import Any
-
-from flanker_core.gamestate import GameState
+from common.scene_utils import SceneUtils
 from flanker_core.models import components
 from flanker_core.models.components import InitiativeState
-from flanker_core.serializer import Serializer
 from flanker_core.systems.los_system import LosSystem
 
-
-def load_state(path: str) -> GameState:
-
-    component_types: list[type[Any]] = []
-    for _, cls in vars(components).items():
-        if isclass(cls) and is_dataclass(cls):
-            component_types.append(cls)
-
-    with open(path, "r") as f:
-        entities = Serializer.deserialize(
-            json_data=f.read(),
-            component_types=component_types,
-        )
-        gs = GameState.load(entities)
-
-    return gs
-
-
 if __name__ == "__main__":
-    PATH = "./scenes/demo.json"
-    gs = load_state(PATH)
+    gs = SceneUtils.get_game_state(["demo"])
 
     def calculate_visibility() -> None:
 

@@ -54,3 +54,18 @@ class SceneUtils:
         gs = GameState.load(entities)
 
         return gs
+
+    @staticmethod
+    def serialize_state(
+        gs: GameState,
+    ) -> str:
+        component_types = [
+            component_type
+            for _, component_type in vars(components).items()
+            if isclass(component_type) and is_dataclass(component_type)
+        ]
+        component_types.append(AiConfigComponent)
+        return Serializer.serialize(
+            entities=gs.dump(),
+            component_types=component_types,
+        )

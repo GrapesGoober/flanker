@@ -1,8 +1,6 @@
 import random
 from copy import deepcopy
-from dataclasses import is_dataclass
 from datetime import datetime
-from inspect import isclass
 from itertools import product
 from multiprocessing import Lock
 from multiprocessing.pool import Pool, ThreadPool
@@ -21,7 +19,6 @@ from flanker_ai.search_states.common.ai_transposition_key_service import (
 )
 from flanker_core.gamestate import GameState
 from flanker_core.models import components
-from flanker_core.serializer import Serializer
 from flanker_core.systems.action_system import ActionSystem
 from transposition_experiments.procedural_state_generator import (
     get_perturbed_state,
@@ -129,8 +126,8 @@ def save_sequences_to_file(
         with file_path.open("w") as sequence_file:
             sequence_file.writelines(
                 InputStatePairRecord(
-                    state_a=deserialize_state(input_states.state_a),
-                    state_b=deserialize_state(input_states.state_b),
+                    state_a=SceneUtils.serialize_state(input_states.state_a),
+                    state_b=SceneUtils.serialize_state(input_states.state_b),
                     tree_a_payoff=input_states.tree_a_payoff,
                     tree_b_payoff=input_states.tree_b_payoff,
                 ).model_dump_json(indent=None)
@@ -306,8 +303,8 @@ def run_transposition_test(
             )
         case target_url:
             test_request = ApiTranspositionTestRequest(
-                state_a=deserialize_state(test_run_config.state_a),
-                state_b=deserialize_state(test_run_config.state_b),
+                state_a=SceneUtils.serialize_state(test_run_config.state_a),
+                state_b=SceneUtils.serialize_state(test_run_config.state_b),
                 key_methods=test_run_config.key_methods,
             )
             response: requests.Response | None = None
@@ -358,7 +355,7 @@ def get_tree_payoff_value(
             return result.policy_log.action_value
         case _:
             request_model = ApiTreePayoffRequest(
-                state=deserialize_state(gs),
+                state=SceneUtils.serialize_state(gs),
             )
             response: requests.Response | None = None
             delay_seconds = 30
@@ -377,21 +374,6 @@ def get_tree_payoff_value(
                     delay_seconds *= 2
             api_result = ApiTreePayoffResponse.model_validate_json(response.text)
             return api_result.payoff_value
-
-
-def deserialize_state(
-    gs: GameState,
-) -> str:
-    component_types = [
-        component_type
-        for _, component_type in vars(components).items()
-        if isclass(component_type) and is_dataclass(component_type)
-    ]
-    component_types.append(AiConfigComponent)
-    return Serializer.serialize(
-        entities=gs.dump(),
-        component_types=component_types,
-    )
 
 
 def add_ai_configs(

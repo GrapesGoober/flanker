@@ -1,24 +1,21 @@
 import random
 from copy import deepcopy
-from dataclasses import dataclass, is_dataclass
+from dataclasses import dataclass
 from datetime import datetime
-from inspect import isclass
 from itertools import product
 from multiprocessing import Lock
 from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
-from typing import Any, Iterable, Literal
+from typing import Any, Literal
 
 import requests
 from common.scene_utils import SceneUtils
 from flanker_ai.ai_match import AiMatch
 from flanker_ai.config_models import AiConfigComponent
 from flanker_core.gamestate import GameState
-from flanker_core.models import components
 from flanker_core.models.components import InitiativeState
-from flanker_core.serializer import Serializer
 from match_experiments.experiment_models import (
     AiActionResultRecordModel,
     AiSearchLogRecordModel,
@@ -190,12 +187,8 @@ def run_match(
 
     # Otherwise, assume the match.target is a Flanker WebAPI URL
     else:
-        scene_data = Serializer.serialize(
-            entities=match_config.gs.dump(),
-            component_types=list(get_component_types()),
-        )
+        scene_data = SceneUtils.serialize_state(match_config.gs)
         response: requests.Response | None = None
-
         # Keep retrying requests if it fails
         while True:
             try:
@@ -283,13 +276,6 @@ def get_matches(
             )
 
     return matches
-
-
-def get_component_types() -> Iterable[type]:
-    for _, cls in vars(components).items():
-        if isclass(cls) and is_dataclass(cls):
-            yield cls
-    yield AiConfigComponent
 
 
 def init_metadata_file(
