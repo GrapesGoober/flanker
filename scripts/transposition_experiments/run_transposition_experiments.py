@@ -95,7 +95,9 @@ def main() -> None:
 
     # Run all the tests.
     with get_pool(
-        experiment_set=experiment_set, log_file_path=log_file_path, log_lock=log_lock
+        experiment_set=experiment_set,
+        log_file_path=log_file_path,
+        log_lock=log_lock,
     ) as pool:
         results = pool.imap_unordered(
             run_transposition_test,

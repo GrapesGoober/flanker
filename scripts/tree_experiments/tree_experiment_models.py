@@ -14,14 +14,15 @@ class TreeExperimentSetConfig(BaseModel):
 
     target_n_tests: int
     map: str
-    target_url: Literal["local"] | str
+    target: Literal["local"] | str
+    max_workers: int
     ground_truth_method: SearchPolicyConfig
     testing_method: SearchPolicyConfig
 
 
 @dataclass
 class TreeExperiment:
-    name: str
+    experiment_name: str
     target_n_tests: int
     map: str
     ground_truth_method: SearchPolicyConfig
@@ -31,13 +32,13 @@ class TreeExperiment:
 
 @dataclass
 class TreeTest:
-    name: str
+    experiment_name: str
     gs: GameState
     ground_truth_method: SearchPolicyConfig
     testing_method: SearchPolicyConfig
 
 
-class TreeTestRecord(BaseModel):
-    name: str
-    ground_truth_actions: set[Action]
-    testing_method_actions: set[Action]
+class TreeTestResult(BaseModel):
+    experiment_name: str
+    ground_truth_optimal_action: Action
+    testing_method_optimal_action: Action
