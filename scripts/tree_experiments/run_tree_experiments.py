@@ -1,13 +1,12 @@
 from copy import deepcopy
-from datetime import datetime
 from multiprocessing import Lock
-from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
+from common.task_pooler import TaskPooler
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
@@ -21,9 +20,6 @@ from tree_experiments.tree_experiment_models import (
     TreeTestResult,
 )
 
-_log_file_path: str | None = None
-_log_lock: LockType | None = None
-
 
 def run_tree_experiments() -> None:
     experiment_set = get_config(
@@ -34,14 +30,21 @@ def run_tree_experiments() -> None:
     # Configs parallel-safe logs
     log_file_path = results_root_path / "run_transposition_experiment.log"
     log_lock: LockType = Lock()
-    configure_logging(str(log_file_path), log_lock)
+    TaskPooler.configure_logging(str(log_file_path), log_lock)
 
     tree_experiments = get_experiments(experiment_set)
     tree_tests = get_tests(tree_experiments)
 
+    # Local experiment-set gets true parallelism,
+    # but cloud experiments gets multi-threadeds
+    pool_method = "thread"
+    if experiment_set.target == "local":
+        pool_method = "process"
+
     # Run all the tests.
-    with get_pool(
-        experiment_set=experiment_set,
+    with TaskPooler.get_pool(
+        pool_method=pool_method,
+        max_workers=experiment_set.max_workers,
         log_file_path=log_file_path,
         log_lock=log_lock,
     ) as pool:
@@ -92,12 +95,6 @@ def get_config(config_path: str) -> TreeExperimentSetConfig:
         return TreeExperimentSetConfig.model_validate_json(f.read())
 
 
-def configure_logging(log_file_path: str, log_lock: Any) -> None:
-    global _log_file_path, _log_lock
-    _log_file_path = log_file_path
-    _log_lock = log_lock
-
-
 def get_experiments(
     experiment_set: TreeExperimentSetConfig,
 ) -> list[TreeExperiment]:
@@ -134,27 +131,6 @@ def get_tests(
     ]
 
 
-def get_pool(
-    experiment_set: TreeExperimentSetConfig,
-    log_file_path: Path,
-    log_lock: LockType,
-) -> Pool | ThreadPool:
-
-    # Supports local running or if parallelize in cloud use threads for IO.
-    pool_type: type[Pool] | type[ThreadPool]
-    match experiment_set.target:
-        case "local":
-            pool_type = Pool
-        case _:
-            pool_type = ThreadPool
-
-    return pool_type(
-        processes=experiment_set.max_workers,
-        initializer=configure_logging,
-        initargs=(str(log_file_path), log_lock),
-    )
-
-
 def get_tree_optimal_action(
     gs: GameState,
     ai_config: SearchPolicyConfig,
@@ -171,8 +147,8 @@ def get_tree_optimal_action(
                 raise RuntimeError("AI can't perform action!")
             if result.policy_log is None:
                 raise RuntimeError("Expects a search policy log from AI.")
-            log_message(f"tree took {result.action_runtime_seconds} seconds")
-            log_message(f"\t and {result.policy_log.tree_size} nodes")
+            TaskPooler.log_message(f"tree took {result.action_runtime_seconds} seconds")
+            TaskPooler.log_message(f"\t and {result.policy_log.tree_size} nodes")
             return result.action
         case _:
             raise NotImplementedError()
@@ -194,14 +170,3 @@ def add_ai_configs(
             config=ai_config,
         ),
     )
-
-
-def log_message(message: str) -> None:
-    print(message)
-    if _log_file_path is None or _log_lock is None:
-        raise RuntimeError("Experiment file logging has not been configured")
-
-    timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    with _log_lock:
-        with open(_log_file_path, "a") as log_file:
-            log_file.write(f"{timestamp}\t{message}\n")

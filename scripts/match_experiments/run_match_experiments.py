@@ -1,17 +1,16 @@
 import random
 from copy import deepcopy
 from dataclasses import dataclass
-from datetime import datetime
 from itertools import product
 from multiprocessing import Lock
-from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
-from typing import Any, Literal
+from typing import Literal
 
 import requests
 from common.scene_utils import SceneUtils
+from common.task_pooler import TaskPooler
 from flanker_ai.ai_match import AiMatch
 from flanker_ai.config_models import AiConfigComponent
 from flanker_core.gamestate import GameState
@@ -25,9 +24,6 @@ from match_experiments.experiment_models import (
 )
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
-
-_log_file_path: str | None = None
-_log_lock: LockType | None = None
 
 
 @dataclass
@@ -78,23 +74,6 @@ class _MatchResultApiResponse(BaseModel, _CamelCaseConfig):
     json_state: str
 
 
-def _configure_logging(log_file_path: str, log_lock: Any) -> None:
-    global _log_file_path, _log_lock
-    _log_file_path = log_file_path
-    _log_lock = log_lock
-
-
-def log_message(message: str) -> None:
-    print(message)
-    if _log_file_path is None or _log_lock is None:
-        raise RuntimeError("Experiment file logging has not been configured")
-
-    timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    with _log_lock:
-        with open(_log_file_path, "a") as log_file:
-            log_file.write(f"{timestamp}\t{message}\n")
-
-
 def run_match_experiments() -> None:
     results_root_path = "./scripts/outputs/match-experiment-results/"
     log_file_path = Path(results_root_path) / "run_ai_experiment.log"
@@ -113,26 +92,24 @@ def run_match_experiments() -> None:
 
     # For local, parallelize using CPU.
     # For running this in cloud, concurrent using threads.
-    pool_type: type[Pool] | type[ThreadPool]
-    match experiment_set.target:
-        case "local":
-            pool_type = Pool
-        case _:
-            pool_type = ThreadPool
+    pool_method = "thread"
+    if experiment_set.target == "local":
+        pool_method = "process"
 
     log_lock: LockType = Lock()
-    _configure_logging(str(log_file_path), log_lock)
+    TaskPooler.configure_logging(str(log_file_path), log_lock)
 
     # Run and record all matches
-    with pool_type(
-        processes=experiment_set.max_workers,
-        initializer=_configure_logging,
-        initargs=(str(log_file_path), log_lock),
+    with TaskPooler.get_pool(
+        pool_method=pool_method,
+        max_workers=experiment_set.max_workers,
+        log_file_path=log_file_path,
+        log_lock=log_lock,
     ) as p:
         results = p.imap_unordered(run_match, matches)
         for match_result in results:
             result, match_config = match_result
-            log_message(f"    {match_config.name} done, tallying")
+            TaskPooler.log_message(f"    {match_config.name} done, tallying")
             experiment_metadata = get_metadata(
                 experiment_name=match_config.name,
                 results_root_path=results_root_path,
@@ -160,7 +137,7 @@ def get_config(config_path: str) -> MatchExperimentSetConfig:
 def run_match(
     match_config: _MatchConfig,
 ) -> tuple[MatchResultRecordModel, _MatchConfig]:
-    log_message(f"Running match {match_config.name}")
+    TaskPooler.log_message(f"Running match {match_config.name}")
 
     # Run locally if config says so
     if match_config.target == "local":
@@ -200,8 +177,8 @@ def run_match(
                 break
 
             except requests.RequestException as e:
-                log_message(f"Request had error {e}")
-                log_message(f"Rerunning {match_config.name} in 30 seconds")
+                TaskPooler.log_message(f"Request had error {e}")
+                TaskPooler.log_message(f"Rerunning {match_config.name} in 30 seconds")
                 sleep(30)
 
         result = _MatchResultApiResponse.model_validate_json(response.text)
