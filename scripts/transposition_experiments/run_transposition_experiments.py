@@ -12,6 +12,7 @@ from time import sleep
 from typing import Any, Literal
 
 import requests
+from common.scene_utils import SceneUtils
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_ai.search_states.common.ai_transposition_key_service import (
@@ -23,7 +24,6 @@ from flanker_core.models import components
 from flanker_core.serializer import Serializer
 from flanker_core.systems.action_system import ActionSystem
 from transposition_experiments.procedural_state_generator import (
-    get_game_state,
     get_perturbed_state,
     get_state_from_map,
 )
@@ -144,7 +144,7 @@ def get_input_sequences(
     pool: Pool | ThreadPool,
 ) -> dict[str, list[InputStatePair]]:
     map_states: dict[str, GameState] = {
-        map_name: get_game_state(
+        map_name: SceneUtils.get_game_state(
             scene_names=[map_name],
         )
         for map_name in experiment_set.maps

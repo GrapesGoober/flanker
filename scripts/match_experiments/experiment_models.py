@@ -2,8 +2,7 @@ from typing import Literal
 
 from flanker_ai.config_models import AiConfigComponent
 from flanker_core.models.components import InitiativeState
-from pydantic import BaseModel, ConfigDict
-from pydantic.alias_generators import to_camel
+from pydantic import BaseModel
 
 
 class AiSearchLogRecordModel(BaseModel):
@@ -43,11 +42,3 @@ class ExperimentSetConfig(BaseModel):
     n_matches: int
     max_workers: int
     target: Literal["local"] | str
-
-
-class SceneManifest(BaseModel):
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        populate_by_name=True,
-    )
-    scene_paths: dict[str, str]

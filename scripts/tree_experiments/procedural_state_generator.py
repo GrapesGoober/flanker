@@ -1,13 +1,9 @@
 import random
 from copy import deepcopy
-from dataclasses import is_dataclass
-from inspect import isclass
 from math import ceil, floor
-from typing import Any, Literal
-from uuid import UUID
+from typing import Literal
 
 from flanker_core.gamestate import GameState
-from flanker_core.models import components
 from flanker_core.models.components import (
     AssaultControls,
     CombatUnit,
@@ -21,47 +17,7 @@ from flanker_core.models.components import (
     Transform,
 )
 from flanker_core.models.vec2 import Vec2
-from flanker_core.serializer import Serializer
 from flanker_core.utils.polygon_utils import PolygonUtils
-from pydantic import BaseModel, ConfigDict
-from pydantic.alias_generators import to_camel
-
-
-class SceneManifest(BaseModel):
-    model_config = ConfigDict(
-        alias_generator=to_camel,
-        populate_by_name=True,
-    )
-    scene_paths: dict[str, str]
-
-
-def get_game_state(
-    scene_names: list[str],
-) -> GameState:
-    component_types = [
-        component
-        for _, component in vars(components).items()
-        if isclass(component) and is_dataclass(component)
-    ]
-    entities: dict[UUID, Any] = {}
-
-    with open("./scenes/manifest.json", "r") as f:
-        manifest = SceneManifest.model_validate_json(f.read())
-
-    paths = [manifest.scene_paths[name] for name in scene_names]
-
-    for path in paths:
-        with open(path, "r") as f:
-            entities.update(
-                Serializer.deserialize(
-                    json_data=f.read(),
-                    component_types=component_types,
-                )
-            )
-
-    gs = GameState.load(entities)
-
-    return gs
 
 
 def get_state_from_map(

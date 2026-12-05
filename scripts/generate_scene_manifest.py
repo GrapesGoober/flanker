@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
-from match_experiments.experiment_models import SceneManifest
+from common.scene_utils import SceneUtils
 
 
 @dataclass
@@ -52,7 +52,7 @@ if __name__ == "__main__":
 
     manifest_path = Path("./scenes/manifest.json")
     with manifest_path.open("r") as f:
-        manifest = SceneManifest.model_validate_json(f.read())
+        manifest = SceneUtils.SceneManifest.model_validate_json(f.read())
 
     manifest.scene_paths = get_scene_path_by_name(
         directory_path=Path("./scenes"),

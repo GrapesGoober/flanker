@@ -10,9 +10,9 @@ from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
 from typing import Any, Iterable, Literal
-from uuid import UUID
 
 import requests
+from common.scene_utils import SceneUtils
 from flanker_ai.ai_match import AiMatch
 from flanker_ai.config_models import AiConfigComponent
 from flanker_core.gamestate import GameState
@@ -25,7 +25,6 @@ from match_experiments.experiment_models import (
     ExperimentMetadata,
     ExperimentSetConfig,
     MatchResultRecordModel,
-    SceneManifest,
 )
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
@@ -242,7 +241,7 @@ def get_experiments(
     return [
         _ExperimentConfig(
             name="-".join(name for name in scene_names),
-            gs=get_game_state(list(scene_names)),
+            gs=SceneUtils.get_game_state(list(scene_names)),
             n_matches=experiment_set.n_matches,
             target=experiment_set.target,
         )
@@ -284,31 +283,6 @@ def get_matches(
             )
 
     return matches
-
-
-def get_game_state(
-    scene_names: list[str],
-) -> GameState:
-    component_types = list(get_component_types())
-    entities: dict[UUID, Any] = {}
-
-    with open("./scenes/manifest.json", "r") as f:
-        manifest = SceneManifest.model_validate_json(f.read())
-
-    paths = [manifest.scene_paths[name] for name in scene_names]
-
-    for path in paths:
-        with open(path, "r") as f:
-            entities.update(
-                Serializer.deserialize(
-                    json_data=f.read(),
-                    component_types=component_types,
-                )
-            )
-
-    gs = GameState.load(entities)
-
-    return gs
 
 
 def get_component_types() -> Iterable[type]:
