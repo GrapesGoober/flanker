@@ -7,15 +7,13 @@ from pathlib import Path
 from typing import Any, Literal
 
 from common.scene_utils import SceneUtils
+from common.state_populator import StatePopulator
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
 from flanker_core.models.actions import Action
 from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
-from tree_experiments.procedural_state_generator import (
-    get_state_from_map,
-)
 from tree_experiments.tree_experiment_models import (
     TreeExperiment,
     TreeExperimentSetConfig,
@@ -122,7 +120,7 @@ def get_tests(
     return [
         TreeTest(
             experiment_name="test-tree-experiment",
-            gs=get_state_from_map(
+            gs=StatePopulator.get_state_from_map(
                 map=SceneUtils.get_game_state(
                     scene_names=[experiment.map],
                 ),

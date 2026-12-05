@@ -11,6 +11,7 @@ from typing import Any, Literal
 
 import requests
 from common.scene_utils import SceneUtils
+from common.state_populator import StatePopulator
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_ai.search_states.common.ai_transposition_key_service import (
@@ -20,10 +21,6 @@ from flanker_ai.search_states.common.ai_transposition_key_service import (
 from flanker_core.gamestate import GameState
 from flanker_core.models import components
 from flanker_core.systems.action_system import ActionSystem
-from transposition_experiments.procedural_state_generator import (
-    get_perturbed_state,
-    get_state_from_map,
-)
 from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
@@ -176,14 +173,23 @@ def get_input_state_pair(
 ) -> tuple[str, InputStatePair]:
     log_message(f"Generating state for {config.name}")
     add_ai_configs(config.map_state, config.ai_config)
-    state_a = get_state_from_map(config.map_state, initiative="random")
+    state_a = StatePopulator.get_state_from_map(
+        config.map_state,
+        initiative="random",
+    )
 
     match config.state_method:
         case StatePopulatingMethod.Random():
             initiative = ActionSystem.get_initiative(state_a)
-            state_b = get_state_from_map(config.map_state, initiative=initiative)
+            state_b = StatePopulator.get_state_from_map(
+                config.map_state,
+                initiative=initiative,
+            )
         case StatePopulatingMethod.Perturbation():
-            state_b = get_perturbed_state(state_a, size=config.state_method.size)
+            state_b = StatePopulator.get_perturbed_state(
+                state_a,
+                size=config.state_method.size,
+            )
 
     tree_a_value: float = get_tree_payoff_value(state_a, config.target)
     tree_b_value: float = get_tree_payoff_value(state_b, config.target)
