@@ -10,6 +10,7 @@ class TreeExperimentSetConfig(BaseModel):
     """Input config model for entire game tree experiment-set."""
 
     target_n_tests: int
+    maps: list[str]
     target_url: Literal["local"] | str
     ground_truth_method: SearchPolicyConfig
     testing_methods: dict[str, SearchPolicyConfig]

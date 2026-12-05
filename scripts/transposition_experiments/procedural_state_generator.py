@@ -124,8 +124,6 @@ def get_state_from_map(
     )
 
     # Generates 2 blue and 2 red units at random positions.
-    # TODO: remove the hardcoding, and make it generates more cases.
-
     boundary = []
     for _, map_boundary in gs.query(MapBoundary):
         boundary = map_boundary.vertices
