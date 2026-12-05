@@ -12,11 +12,11 @@ from flanker_core.gamestate import GameState
 from flanker_core.models.actions import Action
 from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
-from procedural_state_generator import (
+from tree_experiments.procedural_state_generator import (
     get_game_state,
     get_state_from_map,
 )
-from tree_experiment_models import (
+from tree_experiments.tree_experiment_models import (
     TreeExperiment,
     TreeExperimentSetConfig,
     TreeTest,
@@ -27,7 +27,7 @@ _log_file_path: str | None = None
 _log_lock: LockType | None = None
 
 
-def main() -> None:
+def run_tree_experiments() -> None:
     experiment_set = get_config(
         config_path="./scripts/configs/tree-experiment-config.json",
     )
@@ -207,7 +207,3 @@ def log_message(message: str) -> None:
     with _log_lock:
         with open(_log_file_path, "a") as log_file:
             log_file.write(f"{timestamp}\t{message}\n")
-
-
-if __name__ == "__main__":
-    main()

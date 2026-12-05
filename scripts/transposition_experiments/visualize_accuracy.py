@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Iterable
 
 import pandas as pd
-from transposition_experiment_models import (
+from transposition_experiments.transposition_experiment_models import (
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
     TranspositionTestResult,
@@ -41,7 +41,7 @@ class AccuracyTally:
         }
 
 
-def main() -> None:
+def visualize_transposition_accuracy() -> None:
     experiment_set = get_config(
         config_path="./scripts/configs/transposition-experiment-config.json",
     )
@@ -193,7 +193,3 @@ def get_accuracy_tally(
         else:
             tally.true_negatives += 1
     return tally
-
-
-if __name__ == "__main__":
-    main()

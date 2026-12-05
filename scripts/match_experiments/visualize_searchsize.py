@@ -4,12 +4,12 @@ from typing import Iterable
 
 import matplotlib
 import pandas as pd
-from experiment_models import (
+from flanker_core.models.components import InitiativeState
+from match_experiments.experiment_models import (
     AiSearchLogRecordModel,
     ExperimentSetConfig,
     MatchResultRecordModel,
 )
-from flanker_core.models.components import InitiativeState
 from plotnine import (
     aes,
     geom_histogram,
@@ -18,7 +18,7 @@ from plotnine import (
 )
 
 
-def main() -> None:
+def visualize_search_size() -> None:
 
     # Retrieve the each experiment results
     experiment_set = get_config(
@@ -28,7 +28,7 @@ def main() -> None:
         name: list(
             get_experiment_result(
                 experiment_name=name,
-                results_root_path="./scripts/outputs/experiment-results/",
+                results_root_path="./scripts/outputs/match-experiment-results/",
             )
         )
         for name in get_experiment_names(experiment_set)
@@ -38,7 +38,7 @@ def main() -> None:
     match_setting = experiment_set.match_settings[0]
 
     # Generate cells of each win rate to render
-    BLUE_CONFIG_TO_RENDER = "blue-grid-140-r1"
+    BLUE_CONFIG_TO_RENDER = "blue-grid-75-r1"
     df = pd.DataFrame(
         [
             {
@@ -101,7 +101,3 @@ def get_experiment_result(
         # This file reading is unreliable... need better file IO?
         for line in f:
             yield MatchResultRecordModel.model_validate_json(line)
-
-
-if __name__ == "__main__":
-    main()

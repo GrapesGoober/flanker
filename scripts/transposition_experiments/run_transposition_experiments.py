@@ -22,12 +22,12 @@ from flanker_core.gamestate import GameState
 from flanker_core.models import components
 from flanker_core.serializer import Serializer
 from flanker_core.systems.action_system import ActionSystem
-from procedural_state_generator import (
+from transposition_experiments.procedural_state_generator import (
     get_game_state,
     get_perturbed_state,
     get_state_from_map,
 )
-from transposition_experiment_models import (
+from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
     ApiTreePayoffRequest,
@@ -47,7 +47,7 @@ _log_file_path: str | None = None
 _log_lock: LockType | None = None
 
 
-def main() -> None:
+def run_transposition_experiments() -> None:
 
     experiment_set = get_config(
         config_path="./scripts/configs/transposition-experiment-config.json",
@@ -483,7 +483,3 @@ def get_pool(
         initializer=configure_logging,
         initargs=(str(log_file_path), log_lock),
     )
-
-
-if __name__ == "__main__":
-    main()

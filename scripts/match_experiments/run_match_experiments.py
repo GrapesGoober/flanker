@@ -13,7 +13,13 @@ from typing import Any, Iterable, Literal
 from uuid import UUID
 
 import requests
-from experiment_models import (
+from flanker_ai.ai_match import AiMatch
+from flanker_ai.config_models import AiConfigComponent
+from flanker_core.gamestate import GameState
+from flanker_core.models import components
+from flanker_core.models.components import InitiativeState
+from flanker_core.serializer import Serializer
+from match_experiments.experiment_models import (
     AiActionResultRecordModel,
     AiSearchLogRecordModel,
     ExperimentMetadata,
@@ -21,12 +27,6 @@ from experiment_models import (
     MatchResultRecordModel,
     SceneManifest,
 )
-from flanker_ai.ai_match import AiMatch
-from flanker_ai.config_models import AiConfigComponent
-from flanker_core.gamestate import GameState
-from flanker_core.models import components
-from flanker_core.models.components import InitiativeState
-from flanker_core.serializer import Serializer
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
@@ -99,7 +99,7 @@ def log_message(message: str) -> None:
             log_file.write(f"{timestamp}\t{message}\n")
 
 
-def main() -> None:
+def run_match_experiments() -> None:
     results_root_path = "./scripts/outputs/match-experiment-results/"
     log_file_path = Path(results_root_path) / "run_ai_experiment.log"
     log_file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -391,7 +391,3 @@ def append_results(
     with open(file_path, "a") as f:
         f.write(result.model_dump_json())
         f.write("\n")
-
-
-if __name__ == "__main__":
-    main()
