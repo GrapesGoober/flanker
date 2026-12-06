@@ -1,8 +1,8 @@
-from tree_experiments.tree_experiments import run_tree_experiments
+from tree_experiments.tree_experiments import TreeExperiments
 
 
 def main() -> None:
-    run_tree_experiments()
+    TreeExperiments.run_tree_experiments()
 
 
 if __name__ == "__main__":

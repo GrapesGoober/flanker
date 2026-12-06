@@ -1,8 +1,8 @@
-from match_experiments.match_experiments import run_match_experiments
+from match_experiments.match_experiments import MatchExperiments
 
 
 def main() -> None:
-    run_match_experiments()
+    MatchExperiments.run_match_experiments()
 
 
 if __name__ == "__main__":
