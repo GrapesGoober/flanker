@@ -149,9 +149,9 @@ class TreeExperiments:
                 if result.policy_log is None:
                     raise RuntimeError("Expects a search policy log from AI.")
                 TaskPooler.log_message(
-                    f"tree took {result.action_runtime_seconds} seconds"
+                    f"tree took {result.action_runtime_seconds} seconds "
+                    f"and {result.policy_log.tree_size} nodes"
                 )
-                TaskPooler.log_message(f"\t and {result.policy_log.tree_size} nodes")
                 return result.action
             case _:
                 raise NotImplementedError()
