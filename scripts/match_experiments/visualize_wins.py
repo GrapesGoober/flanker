@@ -4,11 +4,11 @@ from typing import Iterable
 
 import matplotlib
 import pandas as pd
-from experiment_models import (
-    ExperimentSetConfig,
+from flanker_core.models.components import InitiativeState
+from match_experiments.experiment_models import (
+    MatchExperimentSetConfig,
     MatchResultRecordModel,
 )
-from flanker_core.models.components import InitiativeState
 from plotnine import (
     aes,
     facet_wrap,
@@ -21,7 +21,7 @@ from plotnine import (
 )
 
 
-def main() -> None:
+def visualize_win_rate() -> None:
 
     # Retrieve the each experiment results
     experiment_set = get_config(
@@ -78,13 +78,13 @@ def main() -> None:
     plot.save("scripts/outputs/visualize-wins.png")
 
 
-def get_config(config_path: str) -> ExperimentSetConfig:
+def get_config(config_path: str) -> MatchExperimentSetConfig:
     with open(config_path, "r") as f:
-        return ExperimentSetConfig.model_validate_json(f.read())
+        return MatchExperimentSetConfig.model_validate_json(f.read())
 
 
 def get_experiment_names(
-    experiment_set: ExperimentSetConfig,
+    experiment_set: MatchExperimentSetConfig,
 ) -> list[str]:
     return [
         "-".join(name for name in combination)
@@ -124,7 +124,3 @@ def get_win_rate(
         / len(match_results),
         ndigits=2,
     )
-
-
-if __name__ == "__main__":
-    main()

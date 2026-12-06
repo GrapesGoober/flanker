@@ -1,52 +1,11 @@
 import random
-from dataclasses import is_dataclass
-from inspect import isclass
-from typing import Any, Iterable
-from uuid import UUID
 
+from common.scene_utils import SceneUtils
 from flanker_ai.ai_system import AiSystem
-from flanker_ai.config_models import AiConfigComponent
-from flanker_core.gamestate import GameState
-from flanker_core.models import components
-from flanker_core.serializer import Serializer
 from flanker_core.systems.action_system import ActionSystem
-from match_experiments.experiment_models import SceneManifest
-
-
-def get_component_types() -> Iterable[type]:
-    for _, cls in vars(components).items():
-        if isclass(cls) and is_dataclass(cls):
-            yield cls
-    yield AiConfigComponent
-
-
-def get_game_state(
-    scene_names: list[str],
-) -> GameState:
-    component_types = list(get_component_types())
-    entities: dict[UUID, Any] = {}
-
-    with open("./scenes/manifest.json", "r") as f:
-        manifest = SceneManifest.model_validate_json(f.read())
-
-    paths = [manifest.scene_paths[name] for name in scene_names]
-
-    for path in paths:
-        with open(path, "r") as f:
-            entities.update(
-                Serializer.deserialize(
-                    json_data=f.read(),
-                    component_types=component_types,
-                )
-            )
-
-    gs = GameState.load(entities)
-
-    return gs
-
 
 if __name__ == "__main__":
-    gs = get_game_state(
+    gs = SceneUtils.get_game_state(
         scene_names=[
             "experiment-settings",
             "scene-v2-1",

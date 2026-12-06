@@ -1,17 +1,17 @@
 import random
 from copy import deepcopy
-from dataclasses import is_dataclass
-from datetime import datetime
-from inspect import isclass
 from itertools import product
 from multiprocessing import Lock
 from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
-from typing import Any, Literal
+from typing import Literal
 
 import requests
+from common.scene_utils import SceneUtils
+from common.state_populator import StatePopulator
+from common.task_pooler import TaskPooler
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_ai.search_states.common.ai_transposition_key_service import (
@@ -20,14 +20,8 @@ from flanker_ai.search_states.common.ai_transposition_key_service import (
 )
 from flanker_core.gamestate import GameState
 from flanker_core.models import components
-from flanker_core.serializer import Serializer
 from flanker_core.systems.action_system import ActionSystem
-from procedural_state_generator import (
-    get_game_state,
-    get_perturbed_state,
-    get_state_from_map,
-)
-from transposition_experiment_models import (
+from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
     ApiTreePayoffRequest,
@@ -43,11 +37,8 @@ from transposition_experiment_models import (
     TranspositionTestRun,
 )
 
-_log_file_path: str | None = None
-_log_lock: LockType | None = None
 
-
-def main() -> None:
+def run_transposition_experiments() -> None:
 
     experiment_set = get_config(
         config_path="./scripts/configs/transposition-experiment-config.json",
@@ -57,14 +48,21 @@ def main() -> None:
     # Configs parallel-safe logs
     log_file_path = results_root_path / "run_transposition_experiment.log"
     log_lock: LockType = Lock()
-    configure_logging(str(log_file_path), log_lock)
+    TaskPooler.configure_logging(str(log_file_path), log_lock)
 
     # Safety check if there are other data still there. Should be a clean run.
     raise_if_results_exists(results_root_path)
 
+    # Local experiment-set gets true parallelism,
+    # but cloud experiments gets multi-threadeds
+    pool_method = "thread"
+    if experiment_set.target == "local":
+        pool_method = "process"
+
     # Get all the input sequences once, to reuse across experiments.
-    with get_pool(
-        experiment_set=experiment_set,
+    with TaskPooler.get_pool(
+        pool_method=pool_method,
+        max_workers=experiment_set.max_workers,
         log_file_path=log_file_path,
         log_lock=log_lock,
     ) as pool:
@@ -94,8 +92,11 @@ def main() -> None:
     random.shuffle(transposition_tests)
 
     # Run all the tests.
-    with get_pool(
-        experiment_set=experiment_set, log_file_path=log_file_path, log_lock=log_lock
+    with TaskPooler.get_pool(
+        pool_method=pool_method,
+        max_workers=experiment_set.max_workers,
+        log_file_path=log_file_path,
+        log_lock=log_lock,
     ) as pool:
         results = pool.imap_unordered(
             run_transposition_test,
@@ -127,8 +128,8 @@ def save_sequences_to_file(
         with file_path.open("w") as sequence_file:
             sequence_file.writelines(
                 InputStatePairRecord(
-                    state_a=deserialize_state(input_states.state_a),
-                    state_b=deserialize_state(input_states.state_b),
+                    state_a=SceneUtils.serialize_state(input_states.state_a),
+                    state_b=SceneUtils.serialize_state(input_states.state_b),
                     tree_a_payoff=input_states.tree_a_payoff,
                     tree_b_payoff=input_states.tree_b_payoff,
                 ).model_dump_json(indent=None)
@@ -142,7 +143,7 @@ def get_input_sequences(
     pool: Pool | ThreadPool,
 ) -> dict[str, list[InputStatePair]]:
     map_states: dict[str, GameState] = {
-        map_name: get_game_state(
+        map_name: SceneUtils.get_game_state(
             scene_names=[map_name],
         )
         for map_name in experiment_set.maps
@@ -175,21 +176,30 @@ def get_input_sequences(
 def get_input_state_pair(
     config: InputStatePairConfig,
 ) -> tuple[str, InputStatePair]:
-    log_message(f"Generating state for {config.name}")
+    TaskPooler.log_message(f"Generating state for {config.name}")
     add_ai_configs(config.map_state, config.ai_config)
-    state_a = get_state_from_map(config.map_state, initiative="random")
+    state_a = StatePopulator.get_state_from_map(
+        config.map_state,
+        initiative="random",
+    )
 
     match config.state_method:
         case StatePopulatingMethod.Random():
             initiative = ActionSystem.get_initiative(state_a)
-            state_b = get_state_from_map(config.map_state, initiative=initiative)
+            state_b = StatePopulator.get_state_from_map(
+                config.map_state,
+                initiative=initiative,
+            )
         case StatePopulatingMethod.Perturbation():
-            state_b = get_perturbed_state(state_a, size=config.state_method.size)
+            state_b = StatePopulator.get_perturbed_state(
+                state_a,
+                size=config.state_method.size,
+            )
 
     tree_a_value: float = get_tree_payoff_value(state_a, config.target)
     tree_b_value: float = get_tree_payoff_value(state_b, config.target)
 
-    log_message(f"  Input pair {config.name} done...")
+    TaskPooler.log_message(f"  Input pair {config.name} done...")
 
     return config.name, InputStatePair(
         state_a=state_a,
@@ -284,7 +294,9 @@ def get_all_transposition_tests(
 def run_transposition_test(
     test_run_config: TranspositionTestRun,
 ) -> tuple[str, TranspositionTestResult]:
-    log_message(f"Running transposition test {test_run_config.experiment_name}")
+    TaskPooler.log_message(
+        f"Running transposition test {test_run_config.experiment_name}"
+    )
 
     match test_run_config.target:
         case "local":
@@ -304,8 +316,8 @@ def run_transposition_test(
             )
         case target_url:
             test_request = ApiTranspositionTestRequest(
-                state_a=deserialize_state(test_run_config.state_a),
-                state_b=deserialize_state(test_run_config.state_b),
+                state_a=SceneUtils.serialize_state(test_run_config.state_a),
+                state_b=SceneUtils.serialize_state(test_run_config.state_b),
                 key_methods=test_run_config.key_methods,
             )
             response: requests.Response | None = None
@@ -319,8 +331,8 @@ def run_transposition_test(
                     response.raise_for_status()
                     break
                 except requests.RequestException as e:
-                    log_message(f"Request had error {e}")
-                    log_message(
+                    TaskPooler.log_message(f"Request had error {e}")
+                    TaskPooler.log_message(
                         f"Rerunning {test_run_config.experiment_name} \
                             in {delay_seconds} seconds",
                     )
@@ -333,7 +345,7 @@ def run_transposition_test(
                 tree_b_payoff=test_run_config.tree_b_payoff,
             )
 
-    log_message(f"    {test_run_config.experiment_name} done, recording...")
+    TaskPooler.log_message(f"    {test_run_config.experiment_name} done, recording...")
     return test_run_config.experiment_name, test_result
 
 
@@ -351,12 +363,12 @@ def get_tree_payoff_value(
                 raise RuntimeError("AI can't perform action!")
             if result.policy_log is None:
                 raise RuntimeError("Expects a search policy log from AI.")
-            log_message(f"tree took {result.action_runtime_seconds} seconds")
-            log_message(f"\t and {result.policy_log.tree_size} nodes")
+            TaskPooler.log_message(f"tree took {result.action_runtime_seconds} seconds")
+            TaskPooler.log_message(f"\t and {result.policy_log.tree_size} nodes")
             return result.policy_log.action_value
         case _:
             request_model = ApiTreePayoffRequest(
-                state=deserialize_state(gs),
+                state=SceneUtils.serialize_state(gs),
             )
             response: requests.Response | None = None
             delay_seconds = 30
@@ -369,27 +381,14 @@ def get_tree_payoff_value(
                     response.raise_for_status()
                     break
                 except requests.RequestException as e:
-                    log_message(f"Request had error {e}")
-                    log_message(f"Rerunning get-tree-payoff in {delay_seconds} seconds")
+                    TaskPooler.log_message(f"Request had error {e}")
+                    TaskPooler.log_message(
+                        f"Rerunning get-tree-payoff in {delay_seconds} seconds"
+                    )
                     sleep(delay_seconds)
                     delay_seconds *= 2
             api_result = ApiTreePayoffResponse.model_validate_json(response.text)
             return api_result.payoff_value
-
-
-def deserialize_state(
-    gs: GameState,
-) -> str:
-    component_types = [
-        component_type
-        for _, component_type in vars(components).items()
-        if isclass(component_type) and is_dataclass(component_type)
-    ]
-    component_types.append(AiConfigComponent)
-    return Serializer.serialize(
-        entities=gs.dump(),
-        component_types=component_types,
-    )
 
 
 def add_ai_configs(
@@ -408,23 +407,6 @@ def add_ai_configs(
             config=ai_config,
         ),
     )
-
-
-def configure_logging(log_file_path: str, log_lock: Any) -> None:
-    global _log_file_path, _log_lock
-    _log_file_path = log_file_path
-    _log_lock = log_lock
-
-
-def log_message(message: str) -> None:
-    print(message)
-    if _log_file_path is None or _log_lock is None:
-        raise RuntimeError("Experiment file logging has not been configured")
-
-    timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    with _log_lock:
-        with open(_log_file_path, "a") as log_file:
-            log_file.write(f"{timestamp}\t{message}\n")
 
 
 def get_metadata(
@@ -460,28 +442,3 @@ def record_transposition_test_result(
     with result_path.open("a") as results_file:
         results_file.write(result.model_dump_json())
         results_file.write("\n")
-
-
-def get_pool(
-    experiment_set: TranspositionExperimentSetConfig,
-    log_file_path: Path,
-    log_lock: LockType,
-) -> Pool | ThreadPool:
-
-    # Supports local running or if parallelize in cloud use threads for IO.
-    pool_type: type[Pool] | type[ThreadPool]
-    match experiment_set.target:
-        case "local":
-            pool_type = Pool
-        case _:
-            pool_type = ThreadPool
-
-    return pool_type(
-        processes=experiment_set.max_workers,
-        initializer=configure_logging,
-        initargs=(str(log_file_path), log_lock),
-    )
-
-
-if __name__ == "__main__":
-    main()

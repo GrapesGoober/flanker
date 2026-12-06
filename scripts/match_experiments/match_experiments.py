@@ -1,37 +1,29 @@
 import random
 from copy import deepcopy
-from dataclasses import dataclass, is_dataclass
-from datetime import datetime
-from inspect import isclass
+from dataclasses import dataclass
 from itertools import product
 from multiprocessing import Lock
-from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
-from typing import Any, Iterable, Literal
-from uuid import UUID
+from typing import Literal
 
 import requests
-from experiment_models import (
-    AiActionResultRecordModel,
-    AiSearchLogRecordModel,
-    ExperimentMetadata,
-    ExperimentSetConfig,
-    MatchResultRecordModel,
-    SceneManifest,
-)
+from common.scene_utils import SceneUtils
+from common.task_pooler import TaskPooler
 from flanker_ai.ai_match import AiMatch
 from flanker_ai.config_models import AiConfigComponent
 from flanker_core.gamestate import GameState
-from flanker_core.models import components
 from flanker_core.models.components import InitiativeState
-from flanker_core.serializer import Serializer
+from match_experiments.experiment_models import (
+    AiActionResultRecordModel,
+    AiSearchLogRecordModel,
+    MatchExperimentMetadata,
+    MatchExperimentSetConfig,
+    MatchResultRecordModel,
+)
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
-
-_log_file_path: str | None = None
-_log_lock: LockType | None = None
 
 
 @dataclass
@@ -82,24 +74,7 @@ class _MatchResultApiResponse(BaseModel, _CamelCaseConfig):
     json_state: str
 
 
-def _configure_logging(log_file_path: str, log_lock: Any) -> None:
-    global _log_file_path, _log_lock
-    _log_file_path = log_file_path
-    _log_lock = log_lock
-
-
-def log_message(message: str) -> None:
-    print(message)
-    if _log_file_path is None or _log_lock is None:
-        raise RuntimeError("Experiment file logging has not been configured")
-
-    timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
-    with _log_lock:
-        with open(_log_file_path, "a") as log_file:
-            log_file.write(f"{timestamp}\t{message}\n")
-
-
-def main() -> None:
+def run_match_experiments() -> None:
     results_root_path = "./scripts/outputs/match-experiment-results/"
     log_file_path = Path(results_root_path) / "run_ai_experiment.log"
     log_file_path.parent.mkdir(parents=True, exist_ok=True)
@@ -117,26 +92,24 @@ def main() -> None:
 
     # For local, parallelize using CPU.
     # For running this in cloud, concurrent using threads.
-    pool_type: type[Pool] | type[ThreadPool]
-    match experiment_set.target:
-        case "local":
-            pool_type = Pool
-        case _:
-            pool_type = ThreadPool
+    pool_method = "thread"
+    if experiment_set.target == "local":
+        pool_method = "process"
 
     log_lock: LockType = Lock()
-    _configure_logging(str(log_file_path), log_lock)
+    TaskPooler.configure_logging(str(log_file_path), log_lock)
 
     # Run and record all matches
-    with pool_type(
-        processes=experiment_set.max_workers,
-        initializer=_configure_logging,
-        initargs=(str(log_file_path), log_lock),
+    with TaskPooler.get_pool(
+        pool_method=pool_method,
+        max_workers=experiment_set.max_workers,
+        log_file_path=log_file_path,
+        log_lock=log_lock,
     ) as p:
         results = p.imap_unordered(run_match, matches)
         for match_result in results:
             result, match_config = match_result
-            log_message(f"    {match_config.name} done, tallying")
+            TaskPooler.log_message(f"    {match_config.name} done, tallying")
             experiment_metadata = get_metadata(
                 experiment_name=match_config.name,
                 results_root_path=results_root_path,
@@ -156,15 +129,15 @@ def main() -> None:
             )
 
 
-def get_config(config_path: str) -> ExperimentSetConfig:
+def get_config(config_path: str) -> MatchExperimentSetConfig:
     with open(config_path, "r") as f:
-        return ExperimentSetConfig.model_validate_json(f.read())
+        return MatchExperimentSetConfig.model_validate_json(f.read())
 
 
 def run_match(
     match_config: _MatchConfig,
 ) -> tuple[MatchResultRecordModel, _MatchConfig]:
-    log_message(f"Running match {match_config.name}")
+    TaskPooler.log_message(f"Running match {match_config.name}")
 
     # Run locally if config says so
     if match_config.target == "local":
@@ -191,12 +164,8 @@ def run_match(
 
     # Otherwise, assume the match.target is a Flanker WebAPI URL
     else:
-        scene_data = Serializer.serialize(
-            entities=match_config.gs.dump(),
-            component_types=list(get_component_types()),
-        )
+        scene_data = SceneUtils.serialize_state(match_config.gs)
         response: requests.Response | None = None
-
         # Keep retrying requests if it fails
         while True:
             try:
@@ -208,8 +177,8 @@ def run_match(
                 break
 
             except requests.RequestException as e:
-                log_message(f"Request had error {e}")
-                log_message(f"Rerunning {match_config.name} in 30 seconds")
+                TaskPooler.log_message(f"Request had error {e}")
+                TaskPooler.log_message(f"Rerunning {match_config.name} in 30 seconds")
                 sleep(30)
 
         result = _MatchResultApiResponse.model_validate_json(response.text)
@@ -237,12 +206,12 @@ def run_match(
 
 
 def get_experiments(
-    experiment_set: ExperimentSetConfig,
+    experiment_set: MatchExperimentSetConfig,
 ) -> list[_ExperimentConfig]:
     return [
         _ExperimentConfig(
             name="-".join(name for name in scene_names),
-            gs=get_game_state(list(scene_names)),
+            gs=SceneUtils.get_game_state(list(scene_names)),
             n_matches=experiment_set.n_matches,
             target=experiment_set.target,
         )
@@ -286,38 +255,6 @@ def get_matches(
     return matches
 
 
-def get_game_state(
-    scene_names: list[str],
-) -> GameState:
-    component_types = list(get_component_types())
-    entities: dict[UUID, Any] = {}
-
-    with open("./scenes/manifest.json", "r") as f:
-        manifest = SceneManifest.model_validate_json(f.read())
-
-    paths = [manifest.scene_paths[name] for name in scene_names]
-
-    for path in paths:
-        with open(path, "r") as f:
-            entities.update(
-                Serializer.deserialize(
-                    json_data=f.read(),
-                    component_types=component_types,
-                )
-            )
-
-    gs = GameState.load(entities)
-
-    return gs
-
-
-def get_component_types() -> Iterable[type]:
-    for _, cls in vars(components).items():
-        if isclass(cls) and is_dataclass(cls):
-            yield cls
-    yield AiConfigComponent
-
-
 def init_metadata_file(
     experiment_config: _ExperimentConfig,
     results_root_path: str,
@@ -343,7 +280,7 @@ def init_metadata_file(
     # Save file
     with open(file_path, "w") as f:
         f.write(
-            ExperimentMetadata(
+            MatchExperimentMetadata(
                 n_matches=0,
                 blue_config=blue_config,
                 red_config=red_config,
@@ -354,7 +291,7 @@ def init_metadata_file(
 def get_metadata(
     experiment_name: str,
     results_root_path: str,
-) -> ExperimentMetadata:
+) -> MatchExperimentMetadata:
     file_path = Path(results_root_path) / f"{experiment_name}-metadata.json"
     if not Path(file_path).is_file():
         raise Exception(f"Metadata file for {experiment_name} does not exist")
@@ -363,12 +300,12 @@ def get_metadata(
         file_data = f.read()
         if file_data == "":
             raise Exception(f"{file_path} file empty?!")
-        return ExperimentMetadata.model_validate_json(file_data)
+        return MatchExperimentMetadata.model_validate_json(file_data)
 
 
 def update_metadata(
     experiment_name: str,
-    metadata: ExperimentMetadata,
+    metadata: MatchExperimentMetadata,
     results_root_path: str,
 ) -> None:
     file_path = Path(results_root_path) / f"{experiment_name}-metadata.json"
@@ -391,7 +328,3 @@ def append_results(
     with open(file_path, "a") as f:
         f.write(result.model_dump_json())
         f.write("\n")
-
-
-if __name__ == "__main__":
-    main()
