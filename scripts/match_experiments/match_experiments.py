@@ -326,7 +326,6 @@ class MatchExperiments:
         result: MatchResultRecordModel,
         results_root_path: str,
     ) -> None:
-        # TODO: Open once outside the stream loop to reduce IO overhead and disk wear.
         file_path = Path(results_root_path) / f"{experiment_name}.jsonl"
         with open(file_path, "a") as f:
             f.write(result.model_dump_json())
