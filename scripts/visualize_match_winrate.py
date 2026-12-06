@@ -1,8 +1,8 @@
-from match_experiments.visualize_wins import visualize_win_rate
+from match_experiments.visualize_wins import VisualizeWins
 
 
 def main() -> None:
-    visualize_win_rate()
+    VisualizeWins.visualize_win_rate()
 
 
 if __name__ == "__main__":

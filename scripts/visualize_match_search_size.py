@@ -1,8 +1,8 @@
-from match_experiments.visualize_searchsize import visualize_search_size
+from match_experiments.visualize_searchsize import VisualizeSearchsize
 
 
 def main() -> None:
-    visualize_search_size()
+    VisualizeSearchsize.visualize_search_size()
 
 
 if __name__ == "__main__":
