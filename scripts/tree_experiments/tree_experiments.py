@@ -2,7 +2,6 @@ from copy import deepcopy
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
-from typing import Literal
 
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
@@ -13,15 +12,15 @@ from flanker_core.gamestate import GameState
 from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
 from tree_experiments.tree_experiment_models import (
-    TreeExperiment,
+    GameStateInput,
+    GameTreeTask,
+    GameTreeTaskResult,
     TreeExperimentSetConfig,
-    TreeResult,
-    TreeTest,
-    TreeTestResult,
 )
 
 
 class TreeExperiments:
+
     @staticmethod
     def run_tree_experiments() -> None:
         experiment_set = TreeExperiments._get_config(
@@ -34,8 +33,8 @@ class TreeExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        tree_experiments = TreeExperiments._get_experiments(experiment_set)
-        tree_tests = TreeExperiments._get_tests(tree_experiments)
+        state_inputs = TreeExperiments._get_state_inputs(experiment_set)
+        tree_tasks = TreeExperiments._get_tree_tasks(state_inputs, experiment_set)
 
         # Local experiment-set gets true parallelism,
         # but cloud experiments gets multi-threadeds
@@ -51,97 +50,41 @@ class TreeExperiments:
             log_lock=log_lock,
         ) as pool:
             results = pool.imap_unordered(
-                TreeExperiments._test_tree,
-                tree_tests,
+                TreeExperiments._get_game_tree_result,
+                tree_tasks,
             )
             for result in results:
                 TreeExperiments._record_tree_test_result(
-                    experiment_name=result.experiment_name,
+                    tree_name=result.tree_name,
                     result=result,
                     results_root_path=results_root_path,
                 )
 
     @staticmethod
-    def _test_tree(
-        tree_test: TreeTest,
-    ) -> TreeTestResult:
-
-        return TreeTestResult(
-            experiment_name=tree_test.experiment_name,
-            ground_truth_result=TreeExperiments._get_tree_result(
-                gs=tree_test.gs,
-                ai_config=tree_test.ground_truth_method,
-                target="local",
-            ),
-            testing_method_result=TreeExperiments._get_tree_result(
-                gs=tree_test.gs,
-                ai_config=tree_test.testing_method,
-                target="local",
-            ),
-        )
-
-    @staticmethod
-    def _record_tree_test_result(
-        experiment_name: str,
-        result: TreeTestResult,
-        results_root_path: Path,
-    ) -> None:
-        result_path = results_root_path / f"{experiment_name}.jsonl"
-        with result_path.open("a") as results_file:
-            results_file.write(result.model_dump_json())
-            results_file.write("\n")
-
-    @staticmethod
-    def _get_config(config_path: str) -> TreeExperimentSetConfig:
-        with open(config_path, "r") as f:
-            return TreeExperimentSetConfig.model_validate_json(f.read())
-
-    @staticmethod
-    def _get_experiments(
+    def _get_state_inputs(
         experiment_set: TreeExperimentSetConfig,
-    ) -> list[TreeExperiment]:
-        # TODO: add permutation
+    ) -> list[GameStateInput]:
         return [
-            TreeExperiment(
-                experiment_name="test-tree-experiment",
-                target_n_tests=experiment_set.target_n_tests,
-                map=experiment_set.map,
-                ground_truth_method=experiment_set.ground_truth_method,
-                testing_method=experiment_set.testing_method,
-                target_url=experiment_set.target,
-            )
-        ]
-
-    @staticmethod
-    def _get_tests(
-        experiments: list[TreeExperiment],
-    ) -> list[TreeTest]:
-        return [
-            TreeTest(
-                experiment_name="test-tree-experiment",
+            GameStateInput(
+                state_name=f"{experiment_set.map}-{i}",
                 gs=StatePopulator.get_state_from_map(
-                    map=SceneUtils.get_game_state(
-                        scene_names=[experiment.map],
+                    SceneUtils.get_game_state(
+                        scene_names=[experiment_set.map],
                     ),
                     initiative="random",
                 ),
-                ground_truth_method=experiment.ground_truth_method,
-                testing_method=experiment.testing_method,
             )
-            for experiment in experiments
-            for _ in range(experiment.target_n_tests)
+            for i in range(experiment_set.target_n_tests)
         ]
 
     @staticmethod
-    def _get_tree_result(
-        gs: GameState,
-        ai_config: SearchPolicyConfig,
-        target: Literal["local"] | str,
-    ) -> TreeResult:
-        gs = deepcopy(gs)
-        TreeExperiments._add_ai_configs(gs, ai_config)
+    def _get_game_tree_result(
+        tree_task: GameTreeTask,
+    ) -> GameTreeTaskResult:
 
-        match target:
+        gs = deepcopy(tree_task.gs)
+        TreeExperiments._add_ai_configs(gs, tree_task.tree_method)
+        match tree_task.target:
             case "local":
                 initiative = ActionSystem.get_initiative(gs)
                 result = AiSystem.perform_action(gs, initiative)
@@ -153,13 +96,48 @@ class TreeExperiments:
                     f"tree took {result.action_runtime_seconds} seconds "
                     f"and {result.policy_log.tree_size} nodes"
                 )
-                return TreeResult(
+                return GameTreeTaskResult(
+                    tree_name=tree_task.tree_name,
+                    state_name=tree_task.state_name,
                     action=result.action,
                     action_runtime_seconds=result.action_runtime_seconds,
                     tree_size_nodes=result.policy_log.tree_size,
                 )
             case _:
                 raise NotImplementedError()
+
+    @staticmethod
+    def _record_tree_test_result(
+        tree_name: str,
+        result: GameTreeTaskResult,
+        results_root_path: Path,
+    ) -> None:
+        result_path = results_root_path / f"{tree_name}.jsonl"
+        with result_path.open("a") as results_file:
+            results_file.write(result.model_dump_json())
+            results_file.write("\n")
+
+    @staticmethod
+    def _get_config(config_path: str) -> TreeExperimentSetConfig:
+        with open(config_path, "r") as f:
+            return TreeExperimentSetConfig.model_validate_json(f.read())
+
+    @staticmethod
+    def _get_tree_tasks(
+        state_inputs: list[GameStateInput],
+        experiment_set: TreeExperimentSetConfig,
+    ) -> list[GameTreeTask]:
+        return [
+            GameTreeTask(
+                tree_name=tree_name,
+                state_name=state_input.state_name,
+                gs=state_input.gs,
+                tree_method=tree_method,
+                target=experiment_set.target,
+            )
+            for tree_name, tree_method in experiment_set.tree_methods.items()
+            for state_input in state_inputs
+        ]
 
     @staticmethod
     def _add_ai_configs(

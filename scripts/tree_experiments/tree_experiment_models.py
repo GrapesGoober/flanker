@@ -16,36 +16,27 @@ class TreeExperimentSetConfig(BaseModel):
     map: str
     target: Literal["local"] | str
     max_workers: int
-    ground_truth_method: SearchPolicyConfig
-    testing_method: SearchPolicyConfig
+    tree_methods: dict[str, SearchPolicyConfig]
 
 
 @dataclass
-class TreeExperiment:
-    experiment_name: str
-    target_n_tests: int
-    map: str
-    ground_truth_method: SearchPolicyConfig
-    testing_method: SearchPolicyConfig
-    target_url: Literal["local"] | str
-
-
-@dataclass
-class TreeTest:
-    experiment_name: str
+class GameStateInput:
+    state_name: str
     gs: GameState
-    ground_truth_method: SearchPolicyConfig
-    testing_method: SearchPolicyConfig
-
-
-class TreeTestResult(BaseModel):
-    experiment_name: str
-    ground_truth_result: TreeResult
-    testing_method_result: TreeResult
 
 
 @dataclass
-class TreeResult:
+class GameTreeTask:
+    tree_name: str
+    state_name: str
+    gs: GameState
+    tree_method: SearchPolicyConfig
+    target: Literal["local"] | str
+
+
+class GameTreeTaskResult(BaseModel):
+    tree_name: str
+    state_name: str
     action: Action
     action_runtime_seconds: float
     tree_size_nodes: int
