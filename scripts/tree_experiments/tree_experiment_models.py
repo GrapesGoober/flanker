@@ -40,5 +40,12 @@ class TreeTest:
 
 class TreeTestResult(BaseModel):
     experiment_name: str
-    ground_truth_optimal_action: Action
-    testing_method_optimal_action: Action
+    ground_truth_result: TreeResult
+    testing_method_result: TreeResult
+
+
+@dataclass
+class TreeResult:
+    action: Action
+    action_runtime_seconds: float
+    tree_size_nodes: int

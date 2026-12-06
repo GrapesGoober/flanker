@@ -10,12 +10,12 @@ from common.task_pooler import TaskPooler
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
-from flanker_core.models.actions import Action
 from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
 from tree_experiments.tree_experiment_models import (
     TreeExperiment,
     TreeExperimentSetConfig,
+    TreeResult,
     TreeTest,
     TreeTestResult,
 )
@@ -65,14 +65,15 @@ class TreeExperiments:
     def _test_tree(
         tree_test: TreeTest,
     ) -> TreeTestResult:
+
         return TreeTestResult(
             experiment_name=tree_test.experiment_name,
-            ground_truth_optimal_action=TreeExperiments._get_tree_optimal_action(
+            ground_truth_result=TreeExperiments._get_tree_result(
                 gs=tree_test.gs,
                 ai_config=tree_test.ground_truth_method,
                 target="local",
             ),
-            testing_method_optimal_action=TreeExperiments._get_tree_optimal_action(
+            testing_method_result=TreeExperiments._get_tree_result(
                 gs=tree_test.gs,
                 ai_config=tree_test.testing_method,
                 target="local",
@@ -132,11 +133,11 @@ class TreeExperiments:
         ]
 
     @staticmethod
-    def _get_tree_optimal_action(
+    def _get_tree_result(
         gs: GameState,
         ai_config: SearchPolicyConfig,
         target: Literal["local"] | str,
-    ) -> Action:
+    ) -> TreeResult:
         gs = deepcopy(gs)
         TreeExperiments._add_ai_configs(gs, ai_config)
 
@@ -152,7 +153,11 @@ class TreeExperiments:
                     f"tree took {result.action_runtime_seconds} seconds "
                     f"and {result.policy_log.tree_size} nodes"
                 )
-                return result.action
+                return TreeResult(
+                    action=result.action,
+                    action_runtime_seconds=result.action_runtime_seconds,
+                    tree_size_nodes=result.policy_log.tree_size,
+                )
             case _:
                 raise NotImplementedError()
 
