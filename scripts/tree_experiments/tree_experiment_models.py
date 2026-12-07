@@ -15,6 +15,7 @@ class TreeExperimentSetConfig(BaseModel):
     target: Literal["local"] | str
     max_workers: int
     tree_methods: dict[str, SearchPolicyConfig]
+    ground_truth_method: str
 
 
 @dataclass

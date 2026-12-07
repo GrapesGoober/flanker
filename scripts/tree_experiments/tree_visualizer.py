@@ -24,19 +24,29 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
 
+        # Get the ground truth
+        ground_truth_results = {
+            state_name: result
+            for state_name, result in TreeVisualizer._get_tree_test_results(
+                tree_name=experiment_set.ground_truth_method,
+                results_root_path=results_root_path,
+            )
+        }
+
         for tree_name in experiment_set.tree_methods:
-            tree_results = list(
-                TreeVisualizer._get_tree_test_results(
+            tree_results = {
+                state_name: result
+                for state_name, result in TreeVisualizer._get_tree_test_results(
                     tree_name=tree_name,
                     results_root_path=results_root_path,
                 )
-            )
+            }
             if not tree_results:
                 print(f"{tree_name}: no results")
                 continue
 
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
-                tree_results=tree_results,
+                tree_results=list(tree_results.values()),
             )
             print(f"{tree_name}")
             print(f"average runtime = {aggregated_results.average_runtime} seconds, ")
@@ -53,12 +63,13 @@ class TreeVisualizer:
     def _get_tree_test_results(
         tree_name: str,
         results_root_path: Path,
-    ) -> Iterable[GameTreeTaskResult]:
+    ) -> Iterable[tuple[str, GameTreeTaskResult]]:
         result_path = results_root_path / f"{tree_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
-                    yield GameTreeTaskResult.model_validate_json(line)
+                    result = GameTreeTaskResult.model_validate_json(line)
+                    yield result.state_name, result
 
     @staticmethod
     def _get_aggregated_tree_results(
