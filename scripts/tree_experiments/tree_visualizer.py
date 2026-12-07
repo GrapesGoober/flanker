@@ -1,10 +1,18 @@
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable
 
+import numpy as np
 from tree_experiments.tree_experiment_models import (
     GameTreeTaskResult,
     TreeExperimentSetConfig,
 )
+
+
+@dataclass
+class _AggregatedTreeResults:
+    average_runtime: float
+    average_tree_size: float
 
 
 class TreeVisualizer:
@@ -27,15 +35,12 @@ class TreeVisualizer:
                 print(f"{tree_name}: no results")
                 continue
 
-            average_runtime = sum(
-                result.action_runtime_seconds for result in tree_results
-            ) / len(tree_results)
-            average_tree_size = sum(
-                result.tree_size_nodes for result in tree_results
-            ) / len(tree_results)
+            aggregated_results = TreeVisualizer._get_aggregated_tree_results(
+                tree_results=tree_results,
+            )
             print(f"{tree_name}")
-            print(f"average runtime = {average_runtime} seconds, ")
-            print(f"average tree size = {average_tree_size} nodes")
+            print(f"average runtime = {aggregated_results.average_runtime} seconds, ")
+            print(f"average tree size = {aggregated_results.average_tree_size} nodes")
 
     @staticmethod
     def _get_config(
@@ -54,3 +59,18 @@ class TreeVisualizer:
             for line in file:
                 if line.strip():
                     yield GameTreeTaskResult.model_validate_json(line)
+
+    @staticmethod
+    def _get_aggregated_tree_results(
+        tree_results: list[GameTreeTaskResult],
+    ) -> _AggregatedTreeResults:
+        average_runtime = float(
+            np.mean([result.action_runtime_seconds for result in tree_results])
+        )
+        average_tree_size = float(
+            np.mean([result.tree_size_nodes for result in tree_results])
+        )
+        return _AggregatedTreeResults(
+            average_runtime=average_runtime,
+            average_tree_size=average_tree_size,
+        )
