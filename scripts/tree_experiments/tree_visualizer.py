@@ -1,4 +1,49 @@
+from pathlib import Path
+from typing import Iterable
+
+from tree_experiments.tree_experiment_models import (
+    GameTreeTaskResult,
+    TreeExperimentSetConfig,
+)
+
+
 class TreeVisualizer:
     @staticmethod
     def print_tree_metrics() -> None:
+
+        experiment_set = TreeVisualizer._get_config(
+            config_path="./scripts/configs/tree-experiment-config.json",
+        )
+        results_root_path = Path("./scripts/outputs/tree-experiment-results/")
+
         print("foobar")
+        print(
+            {
+                tree_name: [
+                    (tree_result.action_runtime_seconds, tree_result.tree_size_nodes)
+                    for tree_result in TreeVisualizer._get_tree_test_results(
+                        tree_name=tree_name,
+                        results_root_path=results_root_path,
+                    )
+                ]
+                for tree_name in experiment_set.tree_methods.keys()
+            }
+        )
+
+    @staticmethod
+    def _get_config(
+        config_path: str,
+    ) -> TreeExperimentSetConfig:
+        with open(config_path, "r") as f:
+            return TreeExperimentSetConfig.model_validate_json(f.read())
+
+    @staticmethod
+    def _get_tree_test_results(
+        tree_name: str,
+        results_root_path: Path,
+    ) -> Iterable[GameTreeTaskResult]:
+        result_path = results_root_path / f"{tree_name}.jsonl"
+        with result_path.open("r", encoding="utf-8") as file:
+            for line in file:
+                if line.strip():
+                    yield GameTreeTaskResult.model_validate_json(line)
