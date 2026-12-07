@@ -15,6 +15,12 @@ class _AggregatedTreeResults:
     average_tree_size: float
 
 
+@dataclass
+class _AccuracyTreeResults:
+    hits: int
+    misses: int
+
+
 class TreeVisualizer:
     @staticmethod
     def print_tree_metrics() -> None:
@@ -43,14 +49,24 @@ class TreeVisualizer:
             }
             if not tree_results:
                 print(f"{tree_name}: no results")
+                print()
                 continue
 
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
                 tree_results=list(tree_results.values()),
             )
+            accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
+                testing_tree_results=tree_results,
+                ground_truth_results=ground_truth_results,
+            )
             print(f"{tree_name}")
             print(f"average runtime = {aggregated_results.average_runtime} seconds, ")
             print(f"average tree size = {aggregated_results.average_tree_size} nodes")
+            print(
+                f"optimal action accuracy = {accuracy_results.hits} hits, "
+                f"{accuracy_results.misses} misses"
+            )
+            print()
 
     @staticmethod
     def _get_config(
@@ -85,3 +101,21 @@ class TreeVisualizer:
             average_runtime=average_runtime,
             average_tree_size=average_tree_size,
         )
+
+    @staticmethod
+    def _get_optimal_action_accuracy(
+        testing_tree_results: dict[str, GameTreeTaskResult],
+        ground_truth_results: dict[str, GameTreeTaskResult],
+    ) -> _AccuracyTreeResults:
+        if testing_tree_results.keys() != ground_truth_results.keys():
+            raise ValueError(
+                "Testing and ground truth results must contain the same states."
+            )
+
+        accuracy = _AccuracyTreeResults(hits=0, misses=0)
+        for state_name, testing_result in testing_tree_results.items():
+            if testing_result.action == ground_truth_results[state_name].action:
+                accuracy.hits += 1
+            else:
+                accuracy.misses += 1
+        return accuracy
