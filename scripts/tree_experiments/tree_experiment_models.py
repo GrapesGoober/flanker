@@ -1,12 +1,10 @@
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import Literal
 
 from flanker_ai.config_models import SearchPolicyConfig
 from flanker_core.gamestate import GameState
-from flanker_core.models.actions import Action
 from pydantic import BaseModel
+from tree_experiments.action_models import ActionModel
 
 
 class TreeExperimentSetConfig(BaseModel):
@@ -37,6 +35,6 @@ class GameTreeTask:
 class GameTreeTaskResult(BaseModel):
     tree_name: str
     state_name: str
-    action: Action
+    action: ActionModel
     action_runtime_seconds: float
     tree_size_nodes: int

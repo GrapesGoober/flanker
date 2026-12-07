@@ -11,6 +11,7 @@ from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
 from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
+from tree_experiments.action_mapper import ActionMapper
 from tree_experiments.tree_experiment_models import (
     GameStateInput,
     GameTreeTask,
@@ -99,7 +100,7 @@ class TreeExperiments:
                 return GameTreeTaskResult(
                     tree_name=tree_task.tree_name,
                     state_name=tree_task.state_name,
-                    action=result.action,
+                    action=ActionMapper.map_action_to_model(result.action),
                     action_runtime_seconds=result.action_runtime_seconds,
                     tree_size_nodes=result.policy_log.tree_size,
                 )
