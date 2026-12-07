@@ -16,19 +16,26 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
 
-        print("foobar")
-        print(
-            {
-                tree_name: [
-                    (tree_result.action_runtime_seconds, tree_result.tree_size_nodes)
-                    for tree_result in TreeVisualizer._get_tree_test_results(
-                        tree_name=tree_name,
-                        results_root_path=results_root_path,
-                    )
-                ]
-                for tree_name in experiment_set.tree_methods.keys()
-            }
-        )
+        for tree_name in experiment_set.tree_methods:
+            tree_results = list(
+                TreeVisualizer._get_tree_test_results(
+                    tree_name=tree_name,
+                    results_root_path=results_root_path,
+                )
+            )
+            if not tree_results:
+                print(f"{tree_name}: no results")
+                continue
+
+            average_runtime = sum(
+                result.action_runtime_seconds for result in tree_results
+            ) / len(tree_results)
+            average_tree_size = sum(
+                result.tree_size_nodes for result in tree_results
+            ) / len(tree_results)
+            print(f"{tree_name}")
+            print(f"average runtime = {average_runtime} seconds, ")
+            print(f"average tree size = {average_tree_size} nodes")
 
     @staticmethod
     def _get_config(
