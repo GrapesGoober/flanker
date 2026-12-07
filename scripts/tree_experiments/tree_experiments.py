@@ -83,6 +83,9 @@ class TreeExperiments:
         tree_task: GameTreeTask,
     ) -> GameTreeTaskResult:
 
+        TaskPooler.log_message(
+            f"Running {tree_task.tree_name} for {tree_task.state_name}..."
+        )
         gs = deepcopy(tree_task.gs)
         TreeExperiments._add_ai_configs(gs, tree_task.tree_method)
         match tree_task.target:
@@ -94,6 +97,8 @@ class TreeExperiments:
                 if result.policy_log is None:
                     raise RuntimeError("Expects a search policy log from AI.")
                 TaskPooler.log_message(
+                    f"Finished {tree_task.tree_name} for {tree_task.state_name}..."
+                    f"\n"
                     f"tree took {result.action_runtime_seconds} seconds "
                     f"and {result.policy_log.tree_size} nodes"
                 )
