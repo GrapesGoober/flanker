@@ -1,8 +1,8 @@
-from transposition_experiments.visualize_accuracy import VisualizeAccuracy
+from transposition_experiments.transposition_visualizer import TranspositionVisualizer
 
 
 def main() -> None:
-    VisualizeAccuracy.visualize_transposition_accuracy()
+    TranspositionVisualizer.visualize_transposition_accuracy()
 
 
 if __name__ == "__main__":

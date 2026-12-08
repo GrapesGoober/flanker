@@ -11,6 +11,7 @@ from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
 from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
+from tree_experiments.action_mapper import ActionMapper
 from tree_experiments.tree_experiment_models import (
     GameStateInput,
     GameTreeTask,
@@ -82,6 +83,9 @@ class TreeExperiments:
         tree_task: GameTreeTask,
     ) -> GameTreeTaskResult:
 
+        TaskPooler.log_message(
+            f"Running {tree_task.tree_name} for {tree_task.state_name}..."
+        )
         gs = deepcopy(tree_task.gs)
         TreeExperiments._add_ai_configs(gs, tree_task.tree_method)
         match tree_task.target:
@@ -93,13 +97,15 @@ class TreeExperiments:
                 if result.policy_log is None:
                     raise RuntimeError("Expects a search policy log from AI.")
                 TaskPooler.log_message(
+                    f"Finished {tree_task.tree_name} for {tree_task.state_name}..."
+                    f"\n"
                     f"tree took {result.action_runtime_seconds} seconds "
                     f"and {result.policy_log.tree_size} nodes"
                 )
                 return GameTreeTaskResult(
                     tree_name=tree_task.tree_name,
                     state_name=tree_task.state_name,
-                    action=result.action,
+                    action=ActionMapper.map_action_to_model(result.action),
                     action_runtime_seconds=result.action_runtime_seconds,
                     tree_size_nodes=result.policy_log.tree_size,
                 )

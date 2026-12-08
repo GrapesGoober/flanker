@@ -40,19 +40,19 @@ class _AccuracyTally:
         }
 
 
-class VisualizeAccuracy:
+class TranspositionVisualizer:
     @staticmethod
     def visualize_transposition_accuracy() -> None:
-        experiment_set = VisualizeAccuracy._get_config(
+        experiment_set = TranspositionVisualizer._get_config(
             config_path="./scripts/configs/transposition-experiment-config.json",
         )
         results_root_path = Path("./scripts/outputs/transposition-experiment-results/")
-        experiment_names = VisualizeAccuracy._get_experiment_names(experiment_set)
-        tallies = VisualizeAccuracy._get_formatted_table(
+        experiment_names = TranspositionVisualizer._get_experiment_names(experiment_set)
+        tallies = TranspositionVisualizer._get_formatted_table(
             results_root_path,
             experiment_names,
         )
-        totals = VisualizeAccuracy._get_totals_per_method(tallies)
+        totals = TranspositionVisualizer._get_totals_per_method(tallies)
         df = pd.DataFrame([record.to_row() for record in tallies + totals])
         latex_table = df.to_latex(index=False)
         for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
@@ -71,9 +71,11 @@ class VisualizeAccuracy:
         for experiment_name in experiment_names:
             metadata_path = results_root_path / f"{experiment_name}-metadata.json"
             results_path = results_root_path / f"{experiment_name}.jsonl"
-            tally = VisualizeAccuracy._get_accuracy_tally(
-                results=VisualizeAccuracy._get_experiment_results(results_path),
-                metadata=VisualizeAccuracy._get_experiment_metadata(metadata_path),
+            tally = TranspositionVisualizer._get_accuracy_tally(
+                results=TranspositionVisualizer._get_experiment_results(results_path),
+                metadata=TranspositionVisualizer._get_experiment_metadata(
+                    metadata_path
+                ),
             )
             tally_records.append(tally)
         tally_records.sort(
