@@ -35,9 +35,12 @@ class TreeExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        state_inputs = TreeRunner.get_state_inputs(
+        state_inputs_path = results_root_path / "states"
+
+        state_inputs = TreeRunner.load_or_generate_state_inputs(
+            map_name=experiment_set.map,
+            states_path=state_inputs_path,
             n_states=experiment_set.target_n_tests,
-            map=experiment_set.map,
         )
         tree_tasks = TreeExperiments._get_tree_tasks(state_inputs, experiment_set)
 
