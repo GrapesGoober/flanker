@@ -2,6 +2,7 @@ from copy import deepcopy
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
+from random import seed
 
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
@@ -22,6 +23,8 @@ class TreeExperiments:
 
     @staticmethod
     def run_tree_experiments() -> None:
+        seed(0)
+
         experiment_set = TreeExperiments._get_config(
             config_path="./scripts/configs/tree-experiment-config.json",
         )
