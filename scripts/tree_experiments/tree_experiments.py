@@ -37,12 +37,17 @@ class TreeExperiments:
 
         state_inputs_path = results_root_path / "states"
 
+        TaskPooler.log_message("Generating states...")
         state_inputs = TreeRunner.load_or_generate_state_inputs(
             map_name=experiment_set.map,
             states_path=state_inputs_path,
             n_states=experiment_set.target_n_tests,
         )
-        tree_tasks = TreeExperiments._get_tree_tasks(state_inputs, experiment_set)
+        tree_tasks = TreeExperiments._get_tree_tasks_if_not_exist(
+            state_inputs,
+            experiment_set,
+            results_root_path,
+        )
 
         # Local experiment-set gets true parallelism,
         # but cloud experiments gets multi-threadeds
@@ -119,10 +124,15 @@ class TreeExperiments:
             return TreeExperimentSetConfig.model_validate_json(f.read())
 
     @staticmethod
-    def _get_tree_tasks(
+    def _get_tree_tasks_if_not_exist(
         state_inputs: dict[str, GameState],
         experiment_set: TreeExperimentSetConfig,
+        results_root_path: Path,
     ) -> list[GameTreeTask]:
+        """
+        Gets a tree task for all state inputs and tree methods.
+        Does not generate a task the tree results already exists.
+        """
         return [
             GameTreeTask(
                 tree_name=tree_name,
@@ -132,6 +142,7 @@ class TreeExperiments:
                 target=experiment_set.target,
             )
             for tree_name, tree_method in experiment_set.tree_methods.items()
+            if not (results_root_path / f"{tree_name}.jsonl").exists()
             for state_name, state in state_inputs.items()
         ]
 
