@@ -3,9 +3,8 @@ from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 
-from common.scene_utils import SceneUtils
-from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
+from common.tree_runner import TreeRunner
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
@@ -13,7 +12,6 @@ from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
 from tree_experiments.action_mapper import ActionMapper
 from tree_experiments.tree_experiment_models import (
-    GameStateInput,
     GameTreeTask,
     GameTreeTaskResult,
     TreeExperimentSetConfig,
@@ -34,7 +32,10 @@ class TreeExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        state_inputs = TreeExperiments._get_state_inputs(experiment_set)
+        state_inputs = TreeRunner.get_state_inputs(
+            n_states=experiment_set.target_n_tests,
+            map=experiment_set.map,
+        )
         tree_tasks = TreeExperiments._get_tree_tasks(state_inputs, experiment_set)
 
         # Local experiment-set gets true parallelism,
@@ -60,23 +61,6 @@ class TreeExperiments:
                     result=result,
                     results_root_path=results_root_path,
                 )
-
-    @staticmethod
-    def _get_state_inputs(
-        experiment_set: TreeExperimentSetConfig,
-    ) -> list[GameStateInput]:
-        return [
-            GameStateInput(
-                state_name=f"{experiment_set.map}-{i}",
-                gs=StatePopulator.get_state_from_map(
-                    SceneUtils.get_game_state(
-                        scene_names=[experiment_set.map],
-                    ),
-                    initiative="random",
-                ),
-            )
-            for i in range(experiment_set.target_n_tests)
-        ]
 
     @staticmethod
     def _get_game_tree_result(
@@ -130,19 +114,19 @@ class TreeExperiments:
 
     @staticmethod
     def _get_tree_tasks(
-        state_inputs: list[GameStateInput],
+        state_inputs: dict[str, GameState],
         experiment_set: TreeExperimentSetConfig,
     ) -> list[GameTreeTask]:
         return [
             GameTreeTask(
                 tree_name=tree_name,
-                state_name=state_input.state_name,
-                gs=state_input.gs,
+                state_name=state_name,
+                gs=state,
                 tree_method=tree_method,
                 target=experiment_set.target,
             )
             for tree_name, tree_method in experiment_set.tree_methods.items()
-            for state_input in state_inputs
+            for state_name, state in state_inputs.items()
         ]
 
     @staticmethod

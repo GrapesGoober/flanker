@@ -6,7 +6,7 @@ from flanker_core.gamestate import GameState
 class TreeRunner:
 
     @staticmethod
-    def _generate_states_from_maps(
+    def get_state_inputs(
         n_states: int,
         map: str,
     ) -> dict[str, GameState]:
