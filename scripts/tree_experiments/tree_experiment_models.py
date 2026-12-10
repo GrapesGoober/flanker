@@ -19,12 +19,6 @@ class TreeExperimentSetConfig(BaseModel):
 
 
 @dataclass
-class GameStateInput:
-    state_name: str
-    gs: GameState
-
-
-@dataclass
 class GameTreeTask:
     tree_name: str
     state_name: str

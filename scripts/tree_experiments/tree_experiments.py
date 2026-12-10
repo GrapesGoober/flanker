@@ -2,10 +2,10 @@ from copy import deepcopy
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
+from random import seed
 
-from common.scene_utils import SceneUtils
-from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
+from common.tree_runner import TreeRunner
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
@@ -13,7 +13,6 @@ from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
 from tree_experiments.action_mapper import ActionMapper
 from tree_experiments.tree_experiment_models import (
-    GameStateInput,
     GameTreeTask,
     GameTreeTaskResult,
     TreeExperimentSetConfig,
@@ -24,6 +23,8 @@ class TreeExperiments:
 
     @staticmethod
     def run_tree_experiments() -> None:
+        seed(0)
+
         experiment_set = TreeExperiments._get_config(
             config_path="./scripts/configs/tree-experiment-config.json",
         )
@@ -34,8 +35,19 @@ class TreeExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        state_inputs = TreeExperiments._get_state_inputs(experiment_set)
-        tree_tasks = TreeExperiments._get_tree_tasks(state_inputs, experiment_set)
+        state_inputs_path = results_root_path / "states"
+
+        TaskPooler.log_message("Generating states...")
+        state_inputs = TreeRunner.load_or_generate_state_inputs(
+            map_name=experiment_set.map,
+            states_path=state_inputs_path,
+            n_states=experiment_set.target_n_tests,
+        )
+        tree_tasks = TreeExperiments._get_tree_tasks_if_not_exist(
+            state_inputs,
+            experiment_set,
+            results_root_path,
+        )
 
         # Local experiment-set gets true parallelism,
         # but cloud experiments gets multi-threadeds
@@ -60,23 +72,6 @@ class TreeExperiments:
                     result=result,
                     results_root_path=results_root_path,
                 )
-
-    @staticmethod
-    def _get_state_inputs(
-        experiment_set: TreeExperimentSetConfig,
-    ) -> list[GameStateInput]:
-        return [
-            GameStateInput(
-                state_name=f"{experiment_set.map}-{i}",
-                gs=StatePopulator.get_state_from_map(
-                    SceneUtils.get_game_state(
-                        scene_names=[experiment_set.map],
-                    ),
-                    initiative="random",
-                ),
-            )
-            for i in range(experiment_set.target_n_tests)
-        ]
 
     @staticmethod
     def _get_game_tree_result(
@@ -129,20 +124,26 @@ class TreeExperiments:
             return TreeExperimentSetConfig.model_validate_json(f.read())
 
     @staticmethod
-    def _get_tree_tasks(
-        state_inputs: list[GameStateInput],
+    def _get_tree_tasks_if_not_exist(
+        state_inputs: dict[str, GameState],
         experiment_set: TreeExperimentSetConfig,
+        results_root_path: Path,
     ) -> list[GameTreeTask]:
+        """
+        Gets a tree task for all state inputs and tree methods.
+        Does not generate a task the tree results already exists.
+        """
         return [
             GameTreeTask(
                 tree_name=tree_name,
-                state_name=state_input.state_name,
-                gs=state_input.gs,
+                state_name=state_name,
+                gs=state,
                 tree_method=tree_method,
                 target=experiment_set.target,
             )
             for tree_name, tree_method in experiment_set.tree_methods.items()
-            for state_input in state_inputs
+            if not (results_root_path / f"{tree_name}.jsonl").exists()
+            for state_name, state in state_inputs.items()
         ]
 
     @staticmethod

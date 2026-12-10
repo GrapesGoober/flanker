@@ -59,6 +59,8 @@ class SceneUtils:
     def serialize_state(
         gs: GameState,
     ) -> str:
+        "Serialize a game state into JSON string."
+
         component_types = [
             component_type
             for _, component_type in vars(components).items()
@@ -68,4 +70,17 @@ class SceneUtils:
         return Serializer.serialize(
             entities=gs.dump(),
             component_types=component_types,
+        )
+
+    @staticmethod
+    def deserialize_state(
+        json_data: str,
+    ) -> GameState:
+        "Load a game state from state's JSON string."
+
+        return GameState.load(
+            Serializer.deserialize(
+                json_data=json_data,
+                component_types=list(SceneUtils.get_component_types()),
+            )
         )
