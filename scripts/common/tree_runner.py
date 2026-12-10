@@ -1,10 +1,15 @@
 from dataclasses import dataclass
 from pathlib import Path
 
+from common.action_mapper import ActionMapper
+from common.action_models import ActionModel
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
+from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import SearchPolicyConfig
 from flanker_core.gamestate import GameState
+from flanker_core.systems.action_system import ActionSystem
+from pydantic import BaseModel
 
 
 class TreeRunner:
@@ -15,6 +20,13 @@ class TreeRunner:
         state_name: str
         gs: GameState
         tree_method: SearchPolicyConfig
+
+    class TreeResult(BaseModel):
+        tree_name: str
+        state_name: str
+        action: ActionModel
+        action_runtime_seconds: float
+        tree_size_nodes: int
 
     @staticmethod
     def load_or_generate_state_inputs(
@@ -67,3 +79,22 @@ class TreeRunner:
             if not (results_root_path / f"{tree_name}.jsonl").exists()
             for state_name, state in state_inputs.items()
         ]
+
+    @staticmethod
+    def get_tree_results(
+        tree_task: TreeTask,
+    ) -> TreeResult:
+
+        initiative = ActionSystem.get_initiative(tree_task.gs)
+        result = AiSystem.perform_action(tree_task.gs, initiative)
+        if result is None:
+            raise RuntimeError("AI can't perform action!")
+        if result.policy_log is None:
+            raise RuntimeError("Expects a search policy log from AI.")
+        return TreeRunner.TreeResult(
+            tree_name=tree_task.tree_name,
+            state_name=tree_task.state_name,
+            action=ActionMapper.map_action_to_model(result.action),
+            action_runtime_seconds=result.action_runtime_seconds,
+            tree_size_nodes=result.policy_log.tree_size,
+        )

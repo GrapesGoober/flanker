@@ -1,3 +1,11 @@
+from common.action_models import (
+    ActionModel,
+    AssaultActionModel,
+    FireActionModel,
+    MoveActionModel,
+    PivotActionModel,
+    RallyActionModel,
+)
 from flanker_core.models.actions import (
     Action,
     AssaultAction,
@@ -5,14 +13,6 @@ from flanker_core.models.actions import (
     MoveAction,
     PivotAction,
     RallyAction,
-)
-from tree_experiments.action_models import (
-    ActionModel,
-    AssaultActionModel,
-    FireActionModel,
-    MoveActionModel,
-    PivotActionModel,
-    RallyActionModel,
 )
 
 

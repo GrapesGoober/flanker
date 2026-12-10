@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Iterable
 
 import numpy as np
+from common.tree_runner import TreeRunner
 from tree_experiments.tree_experiment_models import (
-    GameTreeTaskResult,
     TreeExperimentSetConfig,
 )
 
@@ -79,17 +79,17 @@ class TreeVisualizer:
     def _get_tree_test_results(
         tree_name: str,
         results_root_path: Path,
-    ) -> Iterable[tuple[str, GameTreeTaskResult]]:
+    ) -> Iterable[tuple[str, TreeRunner.TreeResult]]:
         result_path = results_root_path / f"{tree_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
-                    result = GameTreeTaskResult.model_validate_json(line)
+                    result = TreeRunner.TreeResult.model_validate_json(line)
                     yield result.state_name, result
 
     @staticmethod
     def _get_aggregated_tree_results(
-        tree_results: list[GameTreeTaskResult],
+        tree_results: list[TreeRunner.TreeResult],
     ) -> _AggregatedTreeResults:
         average_runtime = float(
             np.mean([result.action_runtime_seconds for result in tree_results])
@@ -104,8 +104,8 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_optimal_action_accuracy(
-        testing_tree_results: dict[str, GameTreeTaskResult],
-        ground_truth_results: dict[str, GameTreeTaskResult],
+        testing_tree_results: dict[str, TreeRunner.TreeResult],
+        ground_truth_results: dict[str, TreeRunner.TreeResult],
     ) -> _AccuracyTreeResults:
         if testing_tree_results.keys() != ground_truth_results.keys():
             raise ValueError(

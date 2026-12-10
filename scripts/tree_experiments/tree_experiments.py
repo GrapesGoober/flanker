@@ -6,15 +6,11 @@ from random import seed
 
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
-from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
 from flanker_core.models.components import InitiativeState
-from flanker_core.systems.action_system import ActionSystem
-from tree_experiments.action_mapper import ActionMapper
 from tree_experiments.tree_experiment_models import (
     GameTreeRun,
-    GameTreeTaskResult,
     TreeExperimentSetConfig,
 )
 
@@ -82,7 +78,7 @@ class TreeExperiments:
     @staticmethod
     def _get_game_tree_result(
         tree_run: GameTreeRun,
-    ) -> GameTreeTaskResult:
+    ) -> TreeRunner.TreeResult:
 
         TaskPooler.log_message(
             f"Running {tree_run.tree_task.tree_name} for {tree_run.tree_task.state_name}..."
@@ -91,33 +87,24 @@ class TreeExperiments:
         TreeExperiments._add_ai_configs(gs, tree_run.tree_task.tree_method)
         match tree_run.target:
             case "local":
-                initiative = ActionSystem.get_initiative(gs)
-                result = AiSystem.perform_action(gs, initiative)
-                if result is None:
-                    raise RuntimeError("AI can't perform action!")
-                if result.policy_log is None:
-                    raise RuntimeError("Expects a search policy log from AI.")
+                result = TreeRunner.get_tree_results(
+                    tree_task=tree_run.tree_task,
+                )
                 TaskPooler.log_message(
                     f"Finished {tree_run.tree_task.tree_name}"
                     f" for {tree_run.tree_task.state_name}..."
                     f"\n"
                     f"tree took {result.action_runtime_seconds} seconds"
-                    f" and {result.policy_log.tree_size} nodes"
+                    f" and {result.tree_size_nodes} nodes"
                 )
-                return GameTreeTaskResult(
-                    tree_name=tree_run.tree_task.tree_name,
-                    state_name=tree_run.tree_task.state_name,
-                    action=ActionMapper.map_action_to_model(result.action),
-                    action_runtime_seconds=result.action_runtime_seconds,
-                    tree_size_nodes=result.policy_log.tree_size,
-                )
+                return result
             case _:
                 raise NotImplementedError()
 
     @staticmethod
     def _record_tree_test_result(
         tree_name: str,
-        result: GameTreeTaskResult,
+        result: TreeRunner.TreeResult,
         results_root_path: Path,
     ) -> None:
         result_path = results_root_path / f"{tree_name}.jsonl"
