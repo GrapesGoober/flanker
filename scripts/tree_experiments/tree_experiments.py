@@ -83,8 +83,11 @@ class TreeExperiments:
         TaskPooler.log_message(
             f"Running {tree_run.tree_task.tree_name} for {tree_run.tree_task.state_name}..."
         )
-        gs = deepcopy(tree_run.tree_task.gs)
-        TreeExperiments._add_ai_configs(gs, tree_run.tree_task.tree_method)
+        tree_run.tree_task.gs = deepcopy(tree_run.tree_task.gs)
+        TreeExperiments._add_ai_configs(
+            tree_run.tree_task.gs,
+            tree_run.tree_task.tree_method,
+        )
         match tree_run.target:
             case "local":
                 result = TreeRunner.get_tree_results(
@@ -93,9 +96,6 @@ class TreeExperiments:
                 TaskPooler.log_message(
                     f"Finished {tree_run.tree_task.tree_name}"
                     f" for {tree_run.tree_task.state_name}..."
-                    f"\n"
-                    f"tree took {result.action_runtime_seconds} seconds"
-                    f" and {result.tree_size_nodes} nodes"
                 )
                 return result
             case _:
