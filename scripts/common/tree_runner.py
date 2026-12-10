@@ -123,3 +123,14 @@ class TreeRunner:
             ),
         )
         return gs
+
+    @staticmethod
+    def record_tree_test_result(
+        tree_name: str,
+        result: TreeResult,
+        results_root_path: Path,
+    ) -> None:
+        result_path = results_root_path / f"{tree_name}.jsonl"
+        with result_path.open("a") as results_file:
+            results_file.write(result.model_dump_json())
+            results_file.write("\n")

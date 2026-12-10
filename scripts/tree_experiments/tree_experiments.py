@@ -65,7 +65,7 @@ class TreeExperiments:
                 tree_tasks,
             )
             for result in results:
-                TreeExperiments._record_tree_test_result(
+                TreeRunner.record_tree_test_result(
                     tree_name=result.tree_name,
                     result=result,
                     results_root_path=results_root_path,
@@ -91,17 +91,6 @@ class TreeExperiments:
                 return result
             case _:
                 raise NotImplementedError()
-
-    @staticmethod
-    def _record_tree_test_result(
-        tree_name: str,
-        result: TreeRunner.TreeResult,
-        results_root_path: Path,
-    ) -> None:
-        result_path = results_root_path / f"{tree_name}.jsonl"
-        with result_path.open("a") as results_file:
-            results_file.write(result.model_dump_json())
-            results_file.write("\n")
 
     @staticmethod
     def _get_config(config_path: str) -> TreeExperimentSetConfig:
