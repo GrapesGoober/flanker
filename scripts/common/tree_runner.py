@@ -1,3 +1,4 @@
+from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -6,8 +7,9 @@ from common.action_models import ActionModel
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
 from flanker_ai.ai_system import AiSystem
-from flanker_ai.config_models import SearchPolicyConfig
+from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
+from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
 from pydantic import BaseModel
 
@@ -19,7 +21,6 @@ class TreeRunner:
         tree_name: str
         state_name: str
         gs: GameState
-        tree_method: SearchPolicyConfig
 
     class TreeResult(BaseModel):
         tree_name: str
@@ -72,8 +73,7 @@ class TreeRunner:
             TreeRunner.TreeTask(
                 tree_name=tree_name,
                 state_name=state_name,
-                gs=state,
-                tree_method=tree_method,
+                gs=TreeRunner._add_ai_configs(state, tree_method),
             )
             for tree_name, tree_method in tree_methods.items()
             if not (results_root_path / f"{tree_name}.jsonl").exists()
@@ -98,3 +98,28 @@ class TreeRunner:
             action_runtime_seconds=result.action_runtime_seconds,
             tree_size_nodes=result.policy_log.tree_size,
         )
+
+    @staticmethod
+    def _add_ai_configs(
+        gs: GameState,
+        ai_config: SearchPolicyConfig,
+    ) -> GameState:
+        """
+        Returns a copy of game state with AI config.
+        """
+
+        gs = deepcopy(gs)
+
+        gs.add_entity(
+            AiConfigComponent(
+                faction=InitiativeState.Faction.BLUE,
+                config=ai_config,
+            ),
+        )
+        gs.add_entity(
+            AiConfigComponent(
+                faction=InitiativeState.Faction.RED,
+                config=ai_config,
+            ),
+        )
+        return gs

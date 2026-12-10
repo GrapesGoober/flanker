@@ -1,4 +1,3 @@
-from copy import deepcopy
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
@@ -6,9 +5,6 @@ from random import seed
 
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
-from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
-from flanker_core.gamestate import GameState
-from flanker_core.models.components import InitiativeState
 from tree_experiments.tree_experiment_models import (
     GameTreeRun,
     TreeExperimentSetConfig,
@@ -83,11 +79,6 @@ class TreeExperiments:
         TaskPooler.log_message(
             f"Running {tree_run.tree_task.tree_name} for {tree_run.tree_task.state_name}..."
         )
-        tree_run.tree_task.gs = deepcopy(tree_run.tree_task.gs)
-        TreeExperiments._add_ai_configs(
-            tree_run.tree_task.gs,
-            tree_run.tree_task.tree_method,
-        )
         match tree_run.target:
             case "local":
                 result = TreeRunner.get_tree_results(
@@ -116,21 +107,3 @@ class TreeExperiments:
     def _get_config(config_path: str) -> TreeExperimentSetConfig:
         with open(config_path, "r") as f:
             return TreeExperimentSetConfig.model_validate_json(f.read())
-
-    @staticmethod
-    def _add_ai_configs(
-        gs: GameState,
-        ai_config: SearchPolicyConfig,
-    ) -> None:
-        gs.add_entity(
-            AiConfigComponent(
-                faction=InitiativeState.Faction.BLUE,
-                config=ai_config,
-            ),
-        )
-        gs.add_entity(
-            AiConfigComponent(
-                faction=InitiativeState.Faction.RED,
-                config=ai_config,
-            ),
-        )
