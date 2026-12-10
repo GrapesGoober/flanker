@@ -1,8 +1,8 @@
 from dataclasses import dataclass
 from typing import Literal
 
+from common.tree_runner import TreeRunner
 from flanker_ai.config_models import SearchPolicyConfig
-from flanker_core.gamestate import GameState
 from pydantic import BaseModel
 from tree_experiments.action_models import ActionModel
 
@@ -19,11 +19,8 @@ class TreeExperimentSetConfig(BaseModel):
 
 
 @dataclass
-class GameTreeTask:
-    tree_name: str
-    state_name: str
-    gs: GameState
-    tree_method: SearchPolicyConfig
+class GameTreeRun:
+    tree_task: TreeRunner.TreeTask
     target: Literal["local"] | str
 
 

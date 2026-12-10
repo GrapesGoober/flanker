@@ -13,7 +13,7 @@ from flanker_core.models.components import InitiativeState
 from flanker_core.systems.action_system import ActionSystem
 from tree_experiments.action_mapper import ActionMapper
 from tree_experiments.tree_experiment_models import (
-    GameTreeTask,
+    GameTreeRun,
     GameTreeTaskResult,
     TreeExperimentSetConfig,
 )
@@ -43,11 +43,17 @@ class TreeExperiments:
             states_path=state_inputs_path,
             n_states=experiment_set.target_n_tests,
         )
-        tree_tasks = TreeExperiments._get_tree_tasks_if_not_exist(
-            state_inputs,
-            experiment_set,
-            results_root_path,
-        )
+        tree_tasks = [
+            GameTreeRun(
+                tree_task=tree_task,
+                target=experiment_set.target,
+            )
+            for tree_task in TreeRunner.get_tree_tasks_if_not_exist(
+                state_inputs,
+                experiment_set.tree_methods,
+                results_root_path,
+            )
+        ]
 
         # Local experiment-set gets true parallelism,
         # but cloud experiments gets multi-threadeds
@@ -75,15 +81,15 @@ class TreeExperiments:
 
     @staticmethod
     def _get_game_tree_result(
-        tree_task: GameTreeTask,
+        tree_run: GameTreeRun,
     ) -> GameTreeTaskResult:
 
         TaskPooler.log_message(
-            f"Running {tree_task.tree_name} for {tree_task.state_name}..."
+            f"Running {tree_run.tree_task.tree_name} for {tree_run.tree_task.state_name}..."
         )
-        gs = deepcopy(tree_task.gs)
-        TreeExperiments._add_ai_configs(gs, tree_task.tree_method)
-        match tree_task.target:
+        gs = deepcopy(tree_run.tree_task.gs)
+        TreeExperiments._add_ai_configs(gs, tree_run.tree_task.tree_method)
+        match tree_run.target:
             case "local":
                 initiative = ActionSystem.get_initiative(gs)
                 result = AiSystem.perform_action(gs, initiative)
@@ -92,14 +98,15 @@ class TreeExperiments:
                 if result.policy_log is None:
                     raise RuntimeError("Expects a search policy log from AI.")
                 TaskPooler.log_message(
-                    f"Finished {tree_task.tree_name} for {tree_task.state_name}..."
+                    f"Finished {tree_run.tree_task.tree_name}"
+                    f" for {tree_run.tree_task.state_name}..."
                     f"\n"
-                    f"tree took {result.action_runtime_seconds} seconds "
-                    f"and {result.policy_log.tree_size} nodes"
+                    f"tree took {result.action_runtime_seconds} seconds"
+                    f" and {result.policy_log.tree_size} nodes"
                 )
                 return GameTreeTaskResult(
-                    tree_name=tree_task.tree_name,
-                    state_name=tree_task.state_name,
+                    tree_name=tree_run.tree_task.tree_name,
+                    state_name=tree_run.tree_task.state_name,
                     action=ActionMapper.map_action_to_model(result.action),
                     action_runtime_seconds=result.action_runtime_seconds,
                     tree_size_nodes=result.policy_log.tree_size,
@@ -122,29 +129,6 @@ class TreeExperiments:
     def _get_config(config_path: str) -> TreeExperimentSetConfig:
         with open(config_path, "r") as f:
             return TreeExperimentSetConfig.model_validate_json(f.read())
-
-    @staticmethod
-    def _get_tree_tasks_if_not_exist(
-        state_inputs: dict[str, GameState],
-        experiment_set: TreeExperimentSetConfig,
-        results_root_path: Path,
-    ) -> list[GameTreeTask]:
-        """
-        Gets a tree task for all state inputs and tree methods.
-        Does not generate a task the tree results already exists.
-        """
-        return [
-            GameTreeTask(
-                tree_name=tree_name,
-                state_name=state_name,
-                gs=state,
-                tree_method=tree_method,
-                target=experiment_set.target,
-            )
-            for tree_name, tree_method in experiment_set.tree_methods.items()
-            if not (results_root_path / f"{tree_name}.jsonl").exists()
-            for state_name, state in state_inputs.items()
-        ]
 
     @staticmethod
     def _add_ai_configs(
