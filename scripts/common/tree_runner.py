@@ -1,6 +1,7 @@
 from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable
 
 from common.action_mapper import ActionMapper
 from common.action_models import ActionModel
@@ -67,8 +68,15 @@ class TreeRunner:
     ) -> list[TreeTask]:
         """
         Gets a tree task for all state inputs and tree methods.
-        Does not generate a task the tree results already exists.
+        Does not generate a task if the exact tree result already exists.
         """
+        existing_tasks: set[tuple[str, str]] = {
+            (result.tree_name, result.state_name)
+            for tree_name in tree_methods
+            for result in TreeRunner._load_tree_results(
+                results_root_path / f"{tree_name}.jsonl"
+            )
+        }
         return [
             TreeRunner.TreeTask(
                 tree_name=tree_name,
@@ -76,9 +84,24 @@ class TreeRunner:
                 gs=TreeRunner._add_ai_configs(state, tree_method),
             )
             for tree_name, tree_method in tree_methods.items()
-            if not (results_root_path / f"{tree_name}.jsonl").exists()
             for state_name, state in state_inputs.items()
+            if (tree_name, state_name) not in existing_tasks
         ]
+
+    @staticmethod
+    def _load_tree_results(
+        result_path: Path,
+    ) -> Iterable[TreeResult]:
+        """
+        Returns tree results from file, none if exists.
+        """
+        if not result_path.exists():
+            yield from []
+        with result_path.open("r") as results_file:
+            for line in results_file:
+                if not line.strip():
+                    continue
+                yield TreeRunner.TreeResult.model_validate_json(line)
 
     @staticmethod
     def get_tree_results(
