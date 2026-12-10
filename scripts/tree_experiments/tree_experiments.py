@@ -75,9 +75,9 @@ class TreeExperiments:
     def _get_game_tree_result(
         tree_run: GameTreeRun,
     ) -> TreeRunner.TreeResult:
-
         TaskPooler.log_message(
-            f"Running {tree_run.tree_task.tree_name} for {tree_run.tree_task.state_name}..."
+            f"Running {tree_run.tree_task.tree_name} "
+            f"for {tree_run.tree_task.state_name}..."
         )
         match tree_run.target:
             case "local":
