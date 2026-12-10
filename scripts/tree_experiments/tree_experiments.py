@@ -29,12 +29,14 @@ class TreeExperiments:
 
         state_inputs_path = results_root_path / "states"
 
-        TaskPooler.log_message("Generating states...")
+        TaskPooler.log_message("Loading states...")
         state_inputs = TreeRunner.load_or_generate_state_inputs(
             map_name=experiment_set.map,
             states_path=state_inputs_path,
             n_states=experiment_set.target_n_tests,
         )
+        TaskPooler.log_message("States loaded, running trees...")
+
         tree_tasks = [
             GameTreeRun(
                 tree_task=tree_task,
@@ -70,6 +72,8 @@ class TreeExperiments:
                     result=result,
                     results_root_path=results_root_path,
                 )
+
+        TaskPooler.log_message("Trees Done!")
 
     @staticmethod
     def _get_game_tree_result(

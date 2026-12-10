@@ -96,7 +96,7 @@ class TreeRunner:
         Returns tree results from file, none if exists.
         """
         if not result_path.exists():
-            yield from []
+            return
         with result_path.open("r") as results_file:
             for line in results_file:
                 if not line.strip():
