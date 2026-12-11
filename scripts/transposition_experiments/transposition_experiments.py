@@ -2,7 +2,6 @@ import random
 from copy import deepcopy
 from itertools import product
 from multiprocessing import Lock
-from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
@@ -48,24 +47,32 @@ class TranspositionExperiments:
         # Safety check if there are other data still there. Should be a clean run.
         TranspositionExperiments._raise_if_results_exists(results_root_path)
 
+        # Get all the input sequences once, to reuse across experiments.
+        input_pair_config = TranspositionExperiments._get_input_sequences(
+            experiment_set=experiment_set,
+            states_root_path=results_root_path / "states",
+        )
+
         # Local experiment-set gets true parallelism,
         # but cloud experiments gets multi-threadeds
         pool_method = "thread"
         if experiment_set.target == "local":
             pool_method = "process"
 
-        # Get all the input sequences once, to reuse across experiments.
         with TaskPooler.get_pool(
             pool_method=pool_method,
             max_workers=experiment_set.max_workers,
             log_file_path=log_file_path,
             log_lock=log_lock,
         ) as pool:
-            input_sequences_by_name = TranspositionExperiments._get_input_sequences(
-                experiment_set=experiment_set,
-                pool=pool,
-                states_root_path=results_root_path / "states",
+            input_sequences_by_name: dict[str, list[InputStatePair]] = {}
+            results = pool.imap_unordered(
+                TranspositionExperiments._get_input_state_pair,
+                input_pair_config,
             )
+            for name, input_pair in results:
+                input_sequences_by_name.setdefault(name, [])
+                input_sequences_by_name[name].append(input_pair)
 
         # Init each experiment permutations
         experiments = TranspositionExperiments._get_transposition_experiments(
@@ -109,9 +116,8 @@ class TranspositionExperiments:
     @staticmethod
     def _get_input_sequences(
         experiment_set: TranspositionExperimentSetConfig,
-        pool: Pool | ThreadPool,
         states_root_path: Path,
-    ) -> dict[str, list[InputStatePair]]:
+    ) -> list[InputStatePairConfig]:
         input_configs: list[InputStatePairConfig] = []
         for map_name in experiment_set.maps:
             base_states = TreeRunner.load_or_generate_random_states(
@@ -136,15 +142,7 @@ class TranspositionExperiments:
                     )
                     for state_name, base_state in base_states.items()
                 )
-        input_sequences_by_name: dict[str, list[InputStatePair]] = {}
-        results = pool.imap_unordered(
-            TranspositionExperiments._get_input_state_pair,
-            input_configs,
-        )
-        for name, input_pair in results:
-            input_sequences_by_name.setdefault(name, [])
-            input_sequences_by_name[name].append(input_pair)
-        return input_sequences_by_name
+        return input_configs
 
     # TODO: the trees should be generated per state, not per a pair of states.
     # This way it can reuse the TreeRunner. The pairing should be done later.
@@ -166,7 +164,7 @@ class TranspositionExperiments:
             tree_task=TreeRunner.TreeTask(
                 tree_name="transposition",
                 state_name=f"{config.name}-a",
-                gs=deepcopy(state_a),
+                gs=state_a,
             ),
             target=config.target,
         )
@@ -174,7 +172,7 @@ class TranspositionExperiments:
             tree_task=TreeRunner.TreeTask(
                 tree_name="transposition",
                 state_name=f"{config.name}-b",
-                gs=deepcopy(state_b),
+                gs=state_b,
             ),
             target=config.target,
         )
@@ -182,8 +180,8 @@ class TranspositionExperiments:
         TaskPooler.log_message(f"  Input pair {config.name} done...")
 
         return config.name, InputStatePair(
-            state_a=state_a,
-            state_b=state_b,
+            state_a=config.state_a,
+            state_b=config.state_b,
             tree_a_payoff=tree_a_value,
             tree_b_payoff=tree_b_value,
         )
