@@ -26,7 +26,6 @@ from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestResponse,
     InputStatePair,
     InputStatePairConfig,
-    InputStatePairRecord,
     StatePopulatingMethod,
     TranspositionExperiment,
     TranspositionExperimentMetadata,
@@ -69,10 +68,6 @@ class TranspositionExperiments:
                 experiment_set=experiment_set,
                 pool=pool,
             )
-        TranspositionExperiments._save_sequences_to_file(
-            input_sequences_by_name=input_sequences_by_name,
-            results_root_path=results_root_path,
-        )
 
         # Init each experiment permutations
         experiments = TranspositionExperiments._get_transposition_experiments(
@@ -112,28 +107,6 @@ class TranspositionExperiments:
     def _get_config(config_path: str) -> TranspositionExperimentSetConfig:
         with open(config_path, "r") as f:
             return TranspositionExperimentSetConfig.model_validate_json(f.read())
-
-    @staticmethod
-    def _save_sequences_to_file(
-        input_sequences_by_name: dict[str, list[InputStatePair]],
-        results_root_path: Path,
-    ) -> None:
-        for sequence_name, sequence in input_sequences_by_name.items():
-            file_path = results_root_path / f"inputs-{sequence_name}.jsonl"
-            file_path.parent.mkdir(parents=True, exist_ok=True)
-            if file_path.is_file():
-                return
-            with file_path.open("w") as sequence_file:
-                sequence_file.writelines(
-                    InputStatePairRecord(
-                        state_a=SceneUtils.serialize_state(input_states.state_a),
-                        state_b=SceneUtils.serialize_state(input_states.state_b),
-                        tree_a_payoff=input_states.tree_a_payoff,
-                        tree_b_payoff=input_states.tree_b_payoff,
-                    ).model_dump_json(indent=None)
-                    + "\n"  # Mildly infuriating missing newline
-                    for input_states in sequence
-                )
 
     @staticmethod
     def _get_input_sequences(
