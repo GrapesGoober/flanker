@@ -85,6 +85,36 @@ class TreeRunner:
         return state_inputs
 
     @staticmethod
+    def load_or_generate_perturbed_states(
+        base_states: dict[str, GameState],
+        states_path: Path,
+        perturbation_size: float,
+    ) -> dict[str, GameState]:
+        """
+        Loads perturbed state for each state name in `base_states`
+        if file exists in `states_path`, otherwise generates a perturbed state.
+        Returns a new dict with keys, but perturbed states.
+        """
+        states_path.mkdir(parents=True, exist_ok=True)
+
+        perturbed_states: dict[str, GameState] = {}
+        for state_name, base_state in base_states.items():
+            state_file = states_path / f"{state_name}.json"
+
+            if state_file.exists():
+                gs = SceneUtils.deserialize_state(state_file.read_text())
+            else:
+                gs = StatePopulator.get_perturbed_state(
+                    base_state,
+                    size=perturbation_size,
+                )
+                state_file.write_text(SceneUtils.serialize_state(gs))
+
+            perturbed_states[state_name] = gs
+
+        return perturbed_states
+
+    @staticmethod
     def get_tree_tasks_if_not_exist(
         state_inputs: dict[str, GameState],
         tree_methods: dict[str, SearchPolicyConfig],
