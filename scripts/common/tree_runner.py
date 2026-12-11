@@ -2,7 +2,7 @@ from copy import deepcopy
 from dataclasses import dataclass
 from pathlib import Path
 from time import sleep
-from typing import Callable, Iterable
+from typing import Callable, Iterable, Literal
 
 import requests
 from common.action_mapper import ActionMapper
@@ -54,15 +54,22 @@ class TreeRunner:
         tree_size_nodes: int
         payoff_value: float
 
+    # TODO: I don't like how random states have 2 modes,
+    # with either random initiative or based on another base_states.
+    # I'd rather just use perturbation for this...
     @staticmethod
-    def load_or_generate_state_inputs(
+    def load_or_generate_random_states(
         map_name: str,
         states_path: Path,
         n_states: int,
+        base_states: dict[str, GameState] | None = None,
     ) -> dict[str, GameState]:
         """
         Loads `n_states` states named `<map_name>-<i>` from `states_path`
         if that file exists; otherwise generated anew and saved.
+
+        If `base_states` is given, a generated state takes the initiative
+        of the state with the same name in it; otherwise initiative is random.
         """
         states_path.mkdir(parents=True, exist_ok=True)
 
@@ -74,9 +81,12 @@ class TreeRunner:
             if state_file.exists():
                 gs = SceneUtils.deserialize_state(state_file.read_text())
             else:
+                initiative: InitiativeState.Faction | Literal["random"] = "random"
+                if base_states is not None:
+                    initiative = ActionSystem.get_initiative(base_states[state_name])
                 gs = StatePopulator.get_state_from_map(
                     SceneUtils.get_game_state(scene_names=[map_name]),
-                    initiative="random",
+                    initiative=initiative,
                 )
                 state_file.write_text(SceneUtils.serialize_state(gs))
 

@@ -30,7 +30,7 @@ class TreeExperiments:
         state_inputs_path = results_root_path / "states"
 
         TaskPooler.log_message("Loading states...")
-        state_inputs = TreeRunner.load_or_generate_state_inputs(
+        state_inputs = TreeRunner.load_or_generate_random_states(
             map_name=experiment_set.map,
             states_path=state_inputs_path,
             n_states=experiment_set.target_n_tests,

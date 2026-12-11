@@ -10,7 +10,6 @@ from typing import Literal
 
 import requests
 from common.scene_utils import SceneUtils
-from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
@@ -20,7 +19,6 @@ from flanker_ai.search_states.common.ai_transposition_key_service import (
 )
 from flanker_core.gamestate import GameState
 from flanker_core.models import components
-from flanker_core.systems.action_system import ActionSystem
 from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
@@ -67,6 +65,7 @@ class TranspositionExperiments:
             input_sequences_by_name = TranspositionExperiments._get_input_sequences(
                 experiment_set=experiment_set,
                 pool=pool,
+                states_root_path=results_root_path / "states",
             )
 
         # Init each experiment permutations
@@ -112,27 +111,44 @@ class TranspositionExperiments:
     def _get_input_sequences(
         experiment_set: TranspositionExperimentSetConfig,
         pool: Pool | ThreadPool,
+        states_root_path: Path,
     ) -> dict[str, list[InputStatePair]]:
-        map_states: dict[str, GameState] = {
-            map_name: SceneUtils.get_game_state(
-                scene_names=[map_name],
+        input_configs: list[InputStatePairConfig] = []
+        for map_name in experiment_set.maps:
+            base_states = TreeRunner.load_or_generate_random_states(
+                map_name=map_name,
+                states_path=states_root_path / "base-states",
+                n_states=experiment_set.target_n_tests,
             )
-            for map_name in experiment_set.maps
-        }
-        input_configs: list[InputStatePairConfig] = [
-            InputStatePairConfig(
-                name=f"{state_method_name}-{map_name}",
-                map_state=map_states[map_name],
-                state_method=state_method,
-                ai_config=experiment_set.game_tree_method,
-                target=experiment_set.target,
-            )
-            for (state_method_name, state_method), map_name in product(
-                experiment_set.state_populating_methods.items(),
-                experiment_set.maps,
-            )
-            for _ in range(experiment_set.target_n_tests)
-        ]
+            for (
+                state_method_name,
+                state_method,
+            ) in experiment_set.state_populating_methods.items():
+                states_path = states_root_path / state_method_name
+                match state_method:
+                    case StatePopulatingMethod.Random():
+                        states = TreeRunner.load_or_generate_random_states(
+                            map_name=map_name,
+                            states_path=states_path,
+                            n_states=experiment_set.target_n_tests,
+                            base_states=base_states,
+                        )
+                    case StatePopulatingMethod.Perturbation():
+                        states = TreeRunner.load_or_generate_perturbed_states(
+                            base_states=base_states,
+                            states_path=states_path,
+                            perturbation_size=state_method.size,
+                        )
+                input_configs.extend(
+                    InputStatePairConfig(
+                        name=f"{state_method_name}-{map_name}",
+                        state_a=base_state,
+                        state_b=states[state_name],
+                        ai_config=experiment_set.game_tree_method,
+                        target=experiment_set.target,
+                    )
+                    for state_name, base_state in base_states.items()
+                )
         input_sequences_by_name: dict[str, list[InputStatePair]] = {}
         results = pool.imap_unordered(
             TranspositionExperiments._get_input_state_pair,
@@ -143,29 +159,18 @@ class TranspositionExperiments:
             input_sequences_by_name[name].append(input_pair)
         return input_sequences_by_name
 
+    # TODO: the trees should be generated per state, not per a pair of states.
+    # This way it can reuse the TreeRunner. The pairing should be done later.
     @staticmethod
     def _get_input_state_pair(
         config: InputStatePairConfig,
     ) -> tuple[str, InputStatePair]:
-        TaskPooler.log_message(f"Generating state for {config.name}")
-        TranspositionExperiments._add_ai_configs(config.map_state, config.ai_config)
-        state_a = StatePopulator.get_state_from_map(
-            map=config.map_state,
-            initiative="random",
-        )
-
-        match config.state_method:
-            case StatePopulatingMethod.Random():
-                initiative = ActionSystem.get_initiative(state_a)
-                state_b = StatePopulator.get_state_from_map(
-                    config.map_state,
-                    initiative=initiative,
-                )
-            case StatePopulatingMethod.Perturbation():
-                state_b = StatePopulator.get_perturbed_state(
-                    state_a,
-                    size=config.state_method.size,
-                )
+        TaskPooler.log_message(f"Running trees for {config.name}")
+        # Copied, as a base state is shared across state populating methods.
+        state_a = deepcopy(config.state_a)
+        state_b = deepcopy(config.state_b)
+        TranspositionExperiments._add_ai_configs(state_a, config.ai_config)
+        TranspositionExperiments._add_ai_configs(state_b, config.ai_config)
 
         # NOTE: tree name and state name isn't important here, but is needed to
         # satisfy the TreeRunner and the API call. Technically the API should

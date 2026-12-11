@@ -52,8 +52,8 @@ class InputStatePair:
 @dataclass
 class InputStatePairConfig:
     name: str
-    map_state: GameState
-    state_method: StatePopulatingMethod.ALL
+    state_a: GameState
+    state_b: GameState
     ai_config: SearchPolicyConfig
     target: Literal["local"] | str
 
