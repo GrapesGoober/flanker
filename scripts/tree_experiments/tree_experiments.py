@@ -88,13 +88,18 @@ class TreeExperiments:
                 result = TreeRunner.run_tree_task(
                     tree_task=tree_run.tree_task,
                 )
-                TaskPooler.log_message(
-                    f"Finished {tree_run.tree_task.tree_name}"
-                    f" for {tree_run.tree_task.state_name}..."
-                )
-                return result
             case _:
-                raise NotImplementedError()
+                result = TreeRunner.run_tree_task_api_call(
+                    tree_task=tree_run.tree_task,
+                    target_url=tree_run.target,
+                    logging_callback=TaskPooler.log_message,
+                )
+
+        TaskPooler.log_message(
+            f"Finished {tree_run.tree_task.tree_name}"
+            f" for {tree_run.tree_task.state_name}..."
+        )
+        return result
 
     @staticmethod
     def _get_config(config_path: str) -> TreeExperimentSetConfig:
