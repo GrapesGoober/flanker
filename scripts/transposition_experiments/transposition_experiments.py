@@ -24,7 +24,6 @@ from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestResponse,
     InputStatePair,
     InputStatePairConfig,
-    StatePopulatingMethod,
     TranspositionExperiment,
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
@@ -120,28 +119,16 @@ class TranspositionExperiments:
                 states_path=states_root_path / "base-states",
                 n_states=experiment_set.target_n_tests,
             )
-            for (
-                state_method_name,
-                state_method,
-            ) in experiment_set.state_populating_methods.items():
-                states_path = states_root_path / state_method_name
-                match state_method:
-                    case StatePopulatingMethod.Random():
-                        states = TreeRunner.load_or_generate_random_states(
-                            map_name=map_name,
-                            states_path=states_path,
-                            n_states=experiment_set.target_n_tests,
-                            base_states=base_states,
-                        )
-                    case StatePopulatingMethod.Perturbation():
-                        states = TreeRunner.load_or_generate_perturbed_states(
-                            base_states=base_states,
-                            states_path=states_path,
-                            perturbation_size=state_method.size,
-                        )
+            for perturb_size in experiment_set.state_perturb_sizes:
+                perturbed_states_path = states_root_path / f"perturb-{perturb_size}"
+                states = TreeRunner.load_or_generate_perturbed_states(
+                    base_states=base_states,
+                    states_path=perturbed_states_path,
+                    perturb_size=perturb_size,
+                )
                 input_configs.extend(
                     InputStatePairConfig(
-                        name=f"{state_method_name}-{map_name}",
+                        name=f"perturb-{perturb_size}-{map_name}",
                         state_a=base_state,
                         state_b=states[state_name],
                         ai_config=experiment_set.game_tree_method,
@@ -212,14 +199,13 @@ class TranspositionExperiments:
         return [  # Oh jeez, this is so disgusting. I should clean this up.
             TranspositionExperiment(
                 state_sequence=input_sequences_by_name[
-                    f"{state_method_name}-{map_name}"
+                    f"perturb-{perturb_size}-{map_name}"
                 ],
                 key_methods=key_methods,
                 target=experiment_set.target,
                 metadata=TranspositionExperimentMetadata(
-                    name=f"{key_methods_name}-{state_method_name}-{map_name}",
-                    state_populating_method_name=state_method_name,
-                    state_populating_method=state_method,
+                    name=f"{key_methods_name}-perturb-{perturb_size}-{map_name}",
+                    state_perturb_size=perturb_size,
                     key_method_name=key_methods_name,
                     key_methods=key_methods,
                     map_name=map_name,
@@ -228,11 +214,11 @@ class TranspositionExperiments:
                 ),
             )
             for (
-                (state_method_name, state_method),
+                perturb_size,
                 (key_methods_name, key_methods),
                 map_name,
             ) in product(
-                experiment_set.state_populating_methods.items(),
+                experiment_set.state_perturb_sizes,
                 experiment_set.transposition_key_methods.items(),
                 experiment_set.maps,
             )

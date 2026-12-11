@@ -15,26 +15,12 @@ class TranspositionTestResult(BaseModel):
     tree_b_payoff: float
 
 
-class StatePopulatingMethod:
-
-    @dataclass
-    class Random:
-        type: Literal["random"]
-
-    @dataclass
-    class Perturbation:
-        type: Literal["perturbation"]
-        size: float
-
-    ALL = Random | Perturbation
-
-
 class TranspositionExperimentSetConfig(BaseModel):
     """Input config model for entire transposition experiment-set run."""
 
     target_n_tests: int
     maps: list[str]
-    state_populating_methods: dict[str, StatePopulatingMethod.ALL]
+    state_perturb_sizes: list[int]
     transposition_key_methods: dict[str, list[TranspositionScheme.ALL]]
     max_workers: int
     game_tree_method: SearchPolicyConfig
@@ -60,8 +46,7 @@ class InputStatePairConfig:
 
 class TranspositionExperimentMetadata(BaseModel):
     name: str
-    state_populating_method_name: str
-    state_populating_method: StatePopulatingMethod.ALL
+    state_perturb_size: int
     key_method_name: str
     key_methods: list[TranspositionScheme.ALL]
     map_name: str
