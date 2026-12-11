@@ -29,6 +29,7 @@ class TreeRunner:
         action: ActionModel
         action_runtime_seconds: float
         tree_size_nodes: int
+        payoff_value: float
 
     @staticmethod
     def load_or_generate_state_inputs(
@@ -123,6 +124,7 @@ class TreeRunner:
             action=ActionMapper.map_action_to_model(result.action),
             action_runtime_seconds=result.action_runtime_seconds,
             tree_size_nodes=result.policy_log.tree_size,
+            payoff_value=result.policy_log.action_value,
         )
 
     @staticmethod
