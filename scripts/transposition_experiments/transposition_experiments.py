@@ -12,7 +12,7 @@ import requests
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
-from flanker_ai.ai_system import AiSystem
+from common.tree_runner import TreeRunner
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_ai.search_states.common.ai_transposition_key_service import (
     AiTranspositionKeyService,
@@ -24,8 +24,6 @@ from flanker_core.systems.action_system import ActionSystem
 from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
-    ApiTreePayoffRequest,
-    ApiTreePayoffResponse,
     InputStatePair,
     InputStatePairConfig,
     InputStatePairRecord,
@@ -196,12 +194,23 @@ class TranspositionExperiments:
                     size=config.state_method.size,
                 )
 
+        # NOTE: tree name and state name isn't important here, but is needed to
+        # satisfy the TreeRunner and the API call. Technically the API should
+        # only require the state.
         tree_a_value: float = TranspositionExperiments._get_tree_payoff_value(
-            gs=state_a,
+            tree_task=TreeRunner.TreeTask(
+                tree_name="transposition",
+                state_name=f"{config.name}-a",
+                gs=deepcopy(state_a),
+            ),
             target=config.target,
         )
         tree_b_value: float = TranspositionExperiments._get_tree_payoff_value(
-            gs=state_b,
+            tree_task=TreeRunner.TreeTask(
+                tree_name="transposition",
+                state_name=f"{config.name}-b",
+                gs=deepcopy(state_b),
+            ),
             target=config.target,
         )
 
@@ -361,46 +370,20 @@ class TranspositionExperiments:
 
     @staticmethod
     def _get_tree_payoff_value(
-        gs: GameState,
+        tree_task: TreeRunner.TreeTask,
         target: Literal["local"] | str,
     ) -> float:
         match target:
             case "local":
-                gs = deepcopy(gs)
-                initiative = ActionSystem.get_initiative(gs)
-                result = AiSystem.perform_action(gs, initiative)
-                if result is None:
-                    raise RuntimeError("AI can't perform action!")
-                if result.policy_log is None:
-                    raise RuntimeError("Expects a search policy log from AI.")
-                TaskPooler.log_message(
-                    f"tree took {result.action_runtime_seconds} seconds"
-                )
-                TaskPooler.log_message(f"\t and {result.policy_log.tree_size} nodes")
-                return result.policy_log.action_value
+                result = TreeRunner.run_tree_task(tree_task=tree_task)
             case _:
-                request_model = ApiTreePayoffRequest(
-                    state=SceneUtils.serialize_state(gs),
+                result = TreeRunner.run_tree_task_api_call(
+                    tree_task=tree_task,
+                    target_url=target,
+                    logging_callback=TaskPooler.log_message,
                 )
-                response: requests.Response | None = None
-                delay_seconds = 30
-                while True:  # Keep retrying requests if it fails
-                    try:
-                        response = requests.post(
-                            f"{target}/api/rpc/experiment/get-tree-payoff",
-                            json=request_model.model_dump(),
-                        )
-                        response.raise_for_status()
-                        break
-                    except requests.RequestException as e:
-                        TaskPooler.log_message(f"Request had error {e}")
-                        TaskPooler.log_message(
-                            f"Rerunning get-tree-payoff in {delay_seconds} seconds"
-                        )
-                        sleep(delay_seconds)
-                        delay_seconds *= 2
-                api_result = ApiTreePayoffResponse.model_validate_json(response.text)
-                return api_result.payoff_value
+        TaskPooler.log_message(f"Tree {tree_task.state_name} done!")
+        return result.payoff_value
 
     @staticmethod
     def _add_ai_configs(
