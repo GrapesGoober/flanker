@@ -104,9 +104,12 @@ class TreeRunner:
                 yield TreeRunner.TreeResult.model_validate_json(line)
 
     @staticmethod
-    def get_tree_results(
+    def run_tree_task(
         tree_task: TreeTask,
     ) -> TreeResult:
+        """
+        Run an individual tree task and return its result.
+        """
 
         initiative = ActionSystem.get_initiative(tree_task.gs)
         result = AiSystem.perform_action(tree_task.gs, initiative)

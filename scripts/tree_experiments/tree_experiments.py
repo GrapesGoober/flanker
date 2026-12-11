@@ -85,7 +85,7 @@ class TreeExperiments:
         )
         match tree_run.target:
             case "local":
-                result = TreeRunner.get_tree_results(
+                result = TreeRunner.run_tree_task(
                     tree_task=tree_run.tree_task,
                 )
                 TaskPooler.log_message(
