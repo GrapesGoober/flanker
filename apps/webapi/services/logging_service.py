@@ -6,13 +6,13 @@ from webapi.models.components import LogRecords
 class LoggingService:
 
     @staticmethod
-    def log(gs: GameState, log: ActionLogModel) -> None:
+    def log(gs: GameState, log_model: ActionLogModel) -> None:
         if results := gs.query(LogRecords):
             _, log_records = results[0]
         else:
             gs.add_entity(log_records := LogRecords([]))
 
-        log_records.logs.append(log)
+        log_records.logs.append(log_model)
 
     @staticmethod
     def get_logs(gs: GameState) -> list[ActionLogModel]:

@@ -49,7 +49,7 @@ class ActionService:
             raise ValueError(result)
         LoggingService.log(
             gs=gs,
-            log=ActionService.map_action_result_to_logs(
+            log_model=ActionService.map_action_result_to_logs(
                 action=action,
                 result=result,
                 view_state_snapshot=GameViewService.get_view_state(gs),

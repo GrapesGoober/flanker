@@ -1,11 +1,34 @@
+from copy import deepcopy
+from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterable
 
+from common.action_mapper import ActionMapper
+from common.action_models import ActionModel
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
+from flanker_ai.ai_system import AiSystem
+from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
+from flanker_core.models.components import InitiativeState
+from flanker_core.systems.action_system import ActionSystem
+from pydantic import BaseModel
 
 
 class TreeRunner:
+
+    @dataclass
+    class TreeTask:
+        tree_name: str
+        state_name: str
+        gs: GameState
+
+    class TreeResult(BaseModel):
+        tree_name: str
+        state_name: str
+        action: ActionModel
+        action_runtime_seconds: float
+        tree_size_nodes: int
 
     @staticmethod
     def load_or_generate_state_inputs(
@@ -36,3 +59,104 @@ class TreeRunner:
             state_inputs[state_name] = gs
 
         return state_inputs
+
+    @staticmethod
+    def get_tree_tasks_if_not_exist(
+        state_inputs: dict[str, GameState],
+        tree_methods: dict[str, SearchPolicyConfig],
+        results_root_path: Path,
+    ) -> list[TreeTask]:
+        """
+        Gets a tree task for all state inputs and tree methods.
+        Does not generate a task if the exact tree result already exists.
+        """
+        existing_tasks: set[tuple[str, str]] = {
+            (result.tree_name, result.state_name)
+            for tree_name in tree_methods
+            for result in TreeRunner._load_tree_results(
+                results_root_path / f"{tree_name}.jsonl"
+            )
+        }
+        return [
+            TreeRunner.TreeTask(
+                tree_name=tree_name,
+                state_name=state_name,
+                gs=TreeRunner._add_ai_configs(state, tree_method),
+            )
+            for tree_name, tree_method in tree_methods.items()
+            for state_name, state in state_inputs.items()
+            if (tree_name, state_name) not in existing_tasks
+        ]
+
+    @staticmethod
+    def _load_tree_results(
+        result_path: Path,
+    ) -> Iterable[TreeResult]:
+        """
+        Returns tree results from file, none if exists.
+        """
+        if not result_path.exists():
+            return
+        with result_path.open("r") as results_file:
+            for line in results_file:
+                if not line.strip():
+                    continue
+                yield TreeRunner.TreeResult.model_validate_json(line)
+
+    @staticmethod
+    def run_tree_task(
+        tree_task: TreeTask,
+    ) -> TreeResult:
+        """
+        Run an individual tree task and return its result.
+        """
+
+        initiative = ActionSystem.get_initiative(tree_task.gs)
+        result = AiSystem.perform_action(tree_task.gs, initiative)
+        if result is None:
+            raise RuntimeError("AI can't perform action!")
+        if result.policy_log is None:
+            raise RuntimeError("Expects a search policy log from AI.")
+        return TreeRunner.TreeResult(
+            tree_name=tree_task.tree_name,
+            state_name=tree_task.state_name,
+            action=ActionMapper.map_action_to_model(result.action),
+            action_runtime_seconds=result.action_runtime_seconds,
+            tree_size_nodes=result.policy_log.tree_size,
+        )
+
+    @staticmethod
+    def _add_ai_configs(
+        gs: GameState,
+        ai_config: SearchPolicyConfig,
+    ) -> GameState:
+        """
+        Returns a copy of game state with AI config.
+        """
+
+        gs = deepcopy(gs)
+
+        gs.add_entity(
+            AiConfigComponent(
+                faction=InitiativeState.Faction.BLUE,
+                config=ai_config,
+            ),
+        )
+        gs.add_entity(
+            AiConfigComponent(
+                faction=InitiativeState.Faction.RED,
+                config=ai_config,
+            ),
+        )
+        return gs
+
+    @staticmethod
+    def record_tree_test_result(
+        tree_name: str,
+        result: TreeResult,
+        results_root_path: Path,
+    ) -> None:
+        result_path = results_root_path / f"{tree_name}.jsonl"
+        with result_path.open("a") as results_file:
+            results_file.write(result.model_dump_json())
+            results_file.write("\n")
