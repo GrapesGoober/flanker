@@ -30,7 +30,7 @@ class TreeExperiments:
         state_inputs_path = results_root_path / "states"
 
         TaskPooler.log_message("Loading states...")
-        state_inputs = TreeRunner.load_or_generate_state_inputs(
+        state_inputs = TreeRunner.load_or_generate_random_states(
             map_name=experiment_set.map,
             states_path=state_inputs_path,
             n_states=experiment_set.target_n_tests,
@@ -88,13 +88,18 @@ class TreeExperiments:
                 result = TreeRunner.run_tree_task(
                     tree_task=tree_run.tree_task,
                 )
-                TaskPooler.log_message(
-                    f"Finished {tree_run.tree_task.tree_name}"
-                    f" for {tree_run.tree_task.state_name}..."
-                )
-                return result
             case _:
-                raise NotImplementedError()
+                result = TreeRunner.run_tree_task_api_call(
+                    tree_task=tree_run.tree_task,
+                    target_url=tree_run.target,
+                    logging_callback=TaskPooler.log_message,
+                )
+
+        TaskPooler.log_message(
+            f"Finished {tree_run.tree_task.tree_name}"
+            f" for {tree_run.tree_task.state_name}..."
+        )
+        return result
 
     @staticmethod
     def _get_config(config_path: str) -> TreeExperimentSetConfig:

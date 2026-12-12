@@ -2,11 +2,10 @@ from fastapi import APIRouter, Body
 from webapi.models.experiment_models import (
     TranspositionTestRequest,
     TranspositionTestResponse,
-    TreePayoffRequest,
-    TreePayoffResponse,
+    TreeResultRequest,
+    TreeResultResponse,
 )
 from webapi.services.ai_service import AiService
-from webapi.services.scene_service import SceneService
 
 experiments_router = APIRouter(prefix="/api/rpc/experiment")
 
@@ -15,16 +14,13 @@ experiments_router = APIRouter(prefix="/api/rpc/experiment")
 async def get_transposition_test_result(
     body: TranspositionTestRequest = Body(...),
 ) -> TranspositionTestResponse:
-    """Have AI perform an action and returns the mutated view state."""
+    """Return test result whether the two states have the same transposition keys."""
     return AiService.get_transposition_test_result(body=body)
 
 
-@experiments_router.post("/get-tree-payoff")
-async def get_tree_payoff(
-    body: TreePayoffRequest = Body(...),
-) -> TreePayoffResponse:
-    """Have AI perform an action and returns the mutated view state."""
-    gs = SceneService.deserialize(body.state)
-    return TreePayoffResponse(
-        payoff_value=AiService.get_tree_payoff_value(gs),
-    )
+@experiments_router.post("/get-tree-result")
+async def get_tree_result(
+    body: TreeResultRequest = Body(...),
+) -> TreeResultResponse:
+    """Return the tree results from the given state."""
+    return AiService.get_tree_result(body)
