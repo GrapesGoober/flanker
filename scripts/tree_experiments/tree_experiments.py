@@ -3,6 +3,7 @@ from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from random import seed
 
+from common.scene_utils import SceneUtils
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
 from tree_experiments.tree_experiment_models import (
@@ -30,9 +31,10 @@ class TreeExperiments:
         state_inputs_path = results_root_path / "states"
 
         TaskPooler.log_message("Loading states...")
+        map_gs = SceneUtils.get_game_state(scene_names=[experiment_set.map])
         state_inputs = TreeRunner.load_or_generate_random_states(
-            map_name=experiment_set.map,
-            states_path=state_inputs_path,
+            map_gs=map_gs,
+            states_path=state_inputs_path / experiment_set.map,
             n_states=experiment_set.target_n_tests,
         )
         TaskPooler.log_message("States loaded, running trees...")

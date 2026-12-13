@@ -22,14 +22,17 @@ from flanker_core.utils.polygon_utils import PolygonUtils
 class StatePopulator:
 
     @staticmethod
-    def get_state_from_map(
-        map: GameState,
+    def populate_state_from_map(
+        map_gs: GameState,
     ) -> GameState:
         """
-        Given the empty map state, populate with combat units and configs.
-        This makes it a complete state that is game-tree runnable.
+        Given the empty map state, populate with combat units at
+        random coordinates.
         """
-        gs = deepcopy(map)
+        gs = deepcopy(map_gs)
+
+        # TODO: add a runtime validation that given state is empty map
+        # No combat units, not initiative, no conditions
 
         initiative = random.choice(
             [

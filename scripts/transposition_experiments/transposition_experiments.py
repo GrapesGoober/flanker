@@ -120,16 +120,17 @@ class TranspositionExperiments:
     ) -> list[InputStatePairConfig]:
         input_configs: list[InputStatePairConfig] = []
         for map_name in experiment_set.maps:
+            states_path_at_map = states_root_path / map_name
+            map_gs = SceneUtils.get_game_state(scene_names=[map_name])
             base_states = TreeRunner.load_or_generate_random_states(
-                map_name=map_name,
-                states_path=states_root_path / "base-states",
+                map_gs=map_gs,
+                states_path=states_path_at_map / "base-states",
                 n_states=experiment_set.target_n_tests,
             )
             for perturb_size in experiment_set.state_perturb_sizes:
-                perturbed_states_path = states_root_path / f"perturb-{perturb_size}"
                 states = TreeRunner.load_or_generate_perturbed_states(
                     base_states=base_states,
-                    states_path=perturbed_states_path,
+                    states_path=states_path_at_map / f"perturb-{perturb_size}",
                     perturb_size=perturb_size,
                 )
                 input_configs.extend(

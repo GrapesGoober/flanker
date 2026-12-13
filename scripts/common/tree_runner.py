@@ -56,27 +56,25 @@ class TreeRunner:
 
     @staticmethod
     def load_or_generate_random_states(
-        map_name: str,
+        map_gs: GameState,
         states_path: Path,
         n_states: int,
     ) -> dict[str, GameState]:
         """
         Loads `n_states` states named `<map_name>-<i>` from `states_path`
-        if that file exists; otherwise generated anew and saved.
+        if that file exists; otherwise populate a new random one from map.
         """
         states_path.mkdir(parents=True, exist_ok=True)
 
         state_inputs: dict[str, GameState] = {}
         for i in range(n_states):
-            state_name = f"{map_name}-{i}"
+            state_name = f"state-{i}"
             state_file = states_path / f"{state_name}.json"
 
             if state_file.exists():
                 gs = SceneUtils.deserialize_state(state_file.read_text())
             else:
-                gs = StatePopulator.get_state_from_map(
-                    SceneUtils.get_game_state(scene_names=[map_name]),
-                )
+                gs = StatePopulator.populate_state_from_map(map_gs)
                 state_file.write_text(SceneUtils.serialize_state(gs))
 
             state_inputs[state_name] = gs
