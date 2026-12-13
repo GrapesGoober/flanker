@@ -61,8 +61,8 @@ class TreeRunner:
         n_states: int,
     ) -> dict[str, GameState]:
         """
-        Loads `n_states` states named `<map_name>-<i>` from `states_path`
-        if that file exists; otherwise populate a new random one from map.
+        Loads state from file if exists; otherwise populate a
+        new random one from the given map game state.
         """
         states_path.mkdir(parents=True, exist_ok=True)
 
@@ -113,19 +113,19 @@ class TreeRunner:
 
     @staticmethod
     def get_tree_tasks_if_not_exist(
-        state_inputs: dict[str, GameState],
-        tree_methods: dict[str, SearchPolicyConfig],
-        results_root_path: Path,
+        state_inputs_by_name: dict[str, GameState],
+        tree_methods_by_tree_name: dict[str, SearchPolicyConfig],
+        tree_results_root_path: Path,
     ) -> list[TreeTask]:
         """
-        Gets a tree task for all state inputs and tree methods.
+        Get tree tasks for all state inputs and tree methods.
         Does not generate a task if the exact tree result already exists.
         """
         existing_tasks: set[tuple[str, str]] = {
             (result.tree_name, result.state_name)
-            for tree_name in tree_methods
+            for tree_name in tree_methods_by_tree_name
             for result in TreeRunner._load_tree_results(
-                results_root_path / f"{tree_name}.jsonl"
+                tree_results_root_path / f"{tree_name}.jsonl"
             )
         }
         return [
@@ -134,8 +134,8 @@ class TreeRunner:
                 state_name=state_name,
                 gs=TreeRunner._add_ai_configs(state, tree_method),
             )
-            for tree_name, tree_method in tree_methods.items()
-            for state_name, state in state_inputs.items()
+            for tree_name, tree_method in tree_methods_by_tree_name.items()
+            for state_name, state in state_inputs_by_name.items()
             if (tree_name, state_name) not in existing_tasks
         ]
 

@@ -28,9 +28,8 @@ class TreeExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        state_inputs_path = results_root_path / "states"
-
         TaskPooler.log_message("Loading states...")
+        state_inputs_path = results_root_path / "states"
         map_gs = SceneUtils.get_game_state(scene_names=[experiment_set.map])
         state_inputs = TreeRunner.load_or_generate_random_states(
             map_gs=map_gs,
