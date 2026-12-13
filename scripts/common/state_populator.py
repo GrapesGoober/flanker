@@ -1,7 +1,6 @@
 import random
 from copy import deepcopy
 from math import ceil, floor
-from typing import Literal
 
 from flanker_core.gamestate import GameState
 from flanker_core.models.components import (
@@ -25,7 +24,6 @@ class StatePopulator:
     @staticmethod
     def get_state_from_map(
         map: GameState,
-        initiative: InitiativeState.Faction | Literal["random"],
     ) -> GameState:
         """
         Given the empty map state, populate with combat units and configs.
@@ -33,13 +31,12 @@ class StatePopulator:
         """
         gs = deepcopy(map)
 
-        if initiative == "random":
-            initiative = random.choice(
-                [
-                    InitiativeState.Faction.BLUE,
-                    InitiativeState.Faction.RED,
-                ]
-            )
+        initiative = random.choice(
+            [
+                InitiativeState.Faction.BLUE,
+                InitiativeState.Faction.RED,
+            ]
+        )
         gs.add_entity(InitiativeState(faction=initiative))
 
         gs.add_entity(

@@ -15,26 +15,12 @@ class TranspositionTestResult(BaseModel):
     tree_b_payoff: float
 
 
-class StatePopulatingMethod:
-
-    @dataclass
-    class Random:
-        type: Literal["random"]
-
-    @dataclass
-    class Perturbation:
-        type: Literal["perturbation"]
-        size: float
-
-    ALL = Random | Perturbation
-
-
 class TranspositionExperimentSetConfig(BaseModel):
     """Input config model for entire transposition experiment-set run."""
 
     target_n_tests: int
     maps: list[str]
-    state_populating_methods: dict[str, StatePopulatingMethod.ALL]
+    state_perturb_sizes: list[int]
     transposition_key_methods: dict[str, list[TranspositionScheme.ALL]]
     max_workers: int
     game_tree_method: SearchPolicyConfig
@@ -49,26 +35,18 @@ class InputStatePair:
     tree_b_payoff: float
 
 
-class InputStatePairRecord(BaseModel):
-    state_a: str
-    state_b: str
-    tree_a_payoff: float
-    tree_b_payoff: float
-
-
 @dataclass
 class InputStatePairConfig:
     name: str
-    map_state: GameState
-    state_method: StatePopulatingMethod.ALL
+    state_a: GameState
+    state_b: GameState
     ai_config: SearchPolicyConfig
     target: Literal["local"] | str
 
 
 class TranspositionExperimentMetadata(BaseModel):
     name: str
-    state_populating_method_name: str
-    state_populating_method: StatePopulatingMethod.ALL
+    state_perturb_size: int
     key_method_name: str
     key_methods: list[TranspositionScheme.ALL]
     map_name: str
@@ -115,15 +93,3 @@ class ApiTranspositionTestResponse(BaseModel, _ApiCamelCaseConfig):
     """Response model for transposition experiment tests."""
 
     key_is_same: bool
-
-
-class ApiTreePayoffRequest(BaseModel, _ApiCamelCaseConfig):
-    """Request model for game-tree payoff value."""
-
-    state: str
-
-
-class ApiTreePayoffResponse(BaseModel, _ApiCamelCaseConfig):
-    """Response model for game-tree payoff value."""
-
-    payoff_value: float

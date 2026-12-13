@@ -2,7 +2,6 @@ import random
 from copy import deepcopy
 from itertools import product
 from multiprocessing import Lock
-from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
 from time import sleep
@@ -10,9 +9,8 @@ from typing import Literal
 
 import requests
 from common.scene_utils import SceneUtils
-from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
-from flanker_ai.ai_system import AiSystem
+from common.tree_runner import TreeRunner
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_ai.search_states.common.ai_transposition_key_service import (
     AiTranspositionKeyService,
@@ -20,16 +18,11 @@ from flanker_ai.search_states.common.ai_transposition_key_service import (
 )
 from flanker_core.gamestate import GameState
 from flanker_core.models import components
-from flanker_core.systems.action_system import ActionSystem
 from transposition_experiments.transposition_experiment_models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
-    ApiTreePayoffRequest,
-    ApiTreePayoffResponse,
     InputStatePair,
     InputStatePairConfig,
-    InputStatePairRecord,
-    StatePopulatingMethod,
     TranspositionExperiment,
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
@@ -54,27 +47,32 @@ class TranspositionExperiments:
         # Safety check if there are other data still there. Should be a clean run.
         TranspositionExperiments._raise_if_results_exists(results_root_path)
 
+        # Get all the input sequences once, to reuse across experiments.
+        input_pair_config = TranspositionExperiments._get_input_sequences(
+            experiment_set=experiment_set,
+            states_root_path=results_root_path / "states",
+        )
+
         # Local experiment-set gets true parallelism,
         # but cloud experiments gets multi-threadeds
         pool_method = "thread"
         if experiment_set.target == "local":
             pool_method = "process"
 
-        # Get all the input sequences once, to reuse across experiments.
         with TaskPooler.get_pool(
             pool_method=pool_method,
             max_workers=experiment_set.max_workers,
             log_file_path=log_file_path,
             log_lock=log_lock,
         ) as pool:
-            input_sequences_by_name = TranspositionExperiments._get_input_sequences(
-                experiment_set=experiment_set,
-                pool=pool,
+            input_sequences_by_name: dict[str, list[InputStatePair]] = {}
+            results = pool.imap_unordered(
+                TranspositionExperiments._get_input_state_pair,
+                input_pair_config,
             )
-        TranspositionExperiments._save_sequences_to_file(
-            input_sequences_by_name=input_sequences_by_name,
-            results_root_path=results_root_path,
-        )
+            for name, input_pair in results:
+                input_sequences_by_name.setdefault(name, [])
+                input_sequences_by_name[name].append(input_pair)
 
         # Init each experiment permutations
         experiments = TranspositionExperiments._get_transposition_experiments(
@@ -116,100 +114,74 @@ class TranspositionExperiments:
             return TranspositionExperimentSetConfig.model_validate_json(f.read())
 
     @staticmethod
-    def _save_sequences_to_file(
-        input_sequences_by_name: dict[str, list[InputStatePair]],
-        results_root_path: Path,
-    ) -> None:
-        for sequence_name, sequence in input_sequences_by_name.items():
-            file_path = results_root_path / f"inputs-{sequence_name}.jsonl"
-            file_path.parent.mkdir(parents=True, exist_ok=True)
-            if file_path.is_file():
-                return
-            with file_path.open("w") as sequence_file:
-                sequence_file.writelines(
-                    InputStatePairRecord(
-                        state_a=SceneUtils.serialize_state(input_states.state_a),
-                        state_b=SceneUtils.serialize_state(input_states.state_b),
-                        tree_a_payoff=input_states.tree_a_payoff,
-                        tree_b_payoff=input_states.tree_b_payoff,
-                    ).model_dump_json(indent=None)
-                    + "\n"  # Mildly infuriating missing newline
-                    for input_states in sequence
-                )
-
-    @staticmethod
     def _get_input_sequences(
         experiment_set: TranspositionExperimentSetConfig,
-        pool: Pool | ThreadPool,
-    ) -> dict[str, list[InputStatePair]]:
-        map_states: dict[str, GameState] = {
-            map_name: SceneUtils.get_game_state(
-                scene_names=[map_name],
+        states_root_path: Path,
+    ) -> list[InputStatePairConfig]:
+        input_configs: list[InputStatePairConfig] = []
+        for map_name in experiment_set.maps:
+            base_states = TreeRunner.load_or_generate_random_states(
+                map_name=map_name,
+                states_path=states_root_path / "base-states",
+                n_states=experiment_set.target_n_tests,
             )
-            for map_name in experiment_set.maps
-        }
-        input_configs: list[InputStatePairConfig] = [
-            InputStatePairConfig(
-                name=f"{state_method_name}-{map_name}",
-                map_state=map_states[map_name],
-                state_method=state_method,
-                ai_config=experiment_set.game_tree_method,
-                target=experiment_set.target,
-            )
-            for (state_method_name, state_method), map_name in product(
-                experiment_set.state_populating_methods.items(),
-                experiment_set.maps,
-            )
-            for _ in range(experiment_set.target_n_tests)
-        ]
-        input_sequences_by_name: dict[str, list[InputStatePair]] = {}
-        results = pool.imap_unordered(
-            TranspositionExperiments._get_input_state_pair,
-            input_configs,
-        )
-        for name, input_pair in results:
-            input_sequences_by_name.setdefault(name, [])
-            input_sequences_by_name[name].append(input_pair)
-        return input_sequences_by_name
+            for perturb_size in experiment_set.state_perturb_sizes:
+                perturbed_states_path = states_root_path / f"perturb-{perturb_size}"
+                states = TreeRunner.load_or_generate_perturbed_states(
+                    base_states=base_states,
+                    states_path=perturbed_states_path,
+                    perturb_size=perturb_size,
+                )
+                input_configs.extend(
+                    InputStatePairConfig(
+                        name=f"perturb-{perturb_size}-{map_name}",
+                        state_a=base_state,
+                        state_b=states[state_name],
+                        ai_config=experiment_set.game_tree_method,
+                        target=experiment_set.target,
+                    )
+                    for state_name, base_state in base_states.items()
+                )
+        return input_configs
 
+    # TODO: the trees should be generated per state, not per a pair of states.
+    # This way it can reuse the TreeRunner. The pairing should be done later.
     @staticmethod
     def _get_input_state_pair(
         config: InputStatePairConfig,
     ) -> tuple[str, InputStatePair]:
-        TaskPooler.log_message(f"Generating state for {config.name}")
-        TranspositionExperiments._add_ai_configs(config.map_state, config.ai_config)
-        state_a = StatePopulator.get_state_from_map(
-            map=config.map_state,
-            initiative="random",
-        )
+        TaskPooler.log_message(f"Running trees for {config.name}")
+        # Copied, as a base state is shared across state populating methods.
+        state_a = deepcopy(config.state_a)
+        state_b = deepcopy(config.state_b)
+        TranspositionExperiments._add_ai_configs(state_a, config.ai_config)
+        TranspositionExperiments._add_ai_configs(state_b, config.ai_config)
 
-        match config.state_method:
-            case StatePopulatingMethod.Random():
-                initiative = ActionSystem.get_initiative(state_a)
-                state_b = StatePopulator.get_state_from_map(
-                    config.map_state,
-                    initiative=initiative,
-                )
-            case StatePopulatingMethod.Perturbation():
-                state_b = StatePopulator.get_perturbed_state(
-                    state_a,
-                    size=config.state_method.size,
-                )
-
+        # NOTE: tree name and state name isn't important here, but is needed to
+        # satisfy the TreeRunner and the API call. Technically the API should
+        # only require the state.
         tree_a_value: float = TranspositionExperiments._get_tree_payoff_value(
-            gs=state_a,
+            tree_task=TreeRunner.TreeTask(
+                tree_name="transposition",
+                state_name=f"{config.name}-a",
+                gs=state_a,
+            ),
             target=config.target,
         )
         tree_b_value: float = TranspositionExperiments._get_tree_payoff_value(
-            gs=state_b,
+            tree_task=TreeRunner.TreeTask(
+                tree_name="transposition",
+                state_name=f"{config.name}-b",
+                gs=state_b,
+            ),
             target=config.target,
         )
 
         TaskPooler.log_message(f"  Input pair {config.name} done...")
 
         return config.name, InputStatePair(
-            state_a=state_a,
-            state_b=state_b,
+            state_a=config.state_a,
+            state_b=config.state_b,
             tree_a_payoff=tree_a_value,
             tree_b_payoff=tree_b_value,
         )
@@ -225,14 +197,13 @@ class TranspositionExperiments:
         return [  # Oh jeez, this is so disgusting. I should clean this up.
             TranspositionExperiment(
                 state_sequence=input_sequences_by_name[
-                    f"{state_method_name}-{map_name}"
+                    f"perturb-{perturb_size}-{map_name}"
                 ],
                 key_methods=key_methods,
                 target=experiment_set.target,
                 metadata=TranspositionExperimentMetadata(
-                    name=f"{key_methods_name}-{state_method_name}-{map_name}",
-                    state_populating_method_name=state_method_name,
-                    state_populating_method=state_method,
+                    name=f"{key_methods_name}-perturb-{perturb_size}-{map_name}",
+                    state_perturb_size=perturb_size,
                     key_method_name=key_methods_name,
                     key_methods=key_methods,
                     map_name=map_name,
@@ -241,11 +212,11 @@ class TranspositionExperiments:
                 ),
             )
             for (
-                (state_method_name, state_method),
+                perturb_size,
                 (key_methods_name, key_methods),
                 map_name,
             ) in product(
-                experiment_set.state_populating_methods.items(),
+                experiment_set.state_perturb_sizes,
                 experiment_set.transposition_key_methods.items(),
                 experiment_set.maps,
             )
@@ -361,46 +332,20 @@ class TranspositionExperiments:
 
     @staticmethod
     def _get_tree_payoff_value(
-        gs: GameState,
+        tree_task: TreeRunner.TreeTask,
         target: Literal["local"] | str,
     ) -> float:
         match target:
             case "local":
-                gs = deepcopy(gs)
-                initiative = ActionSystem.get_initiative(gs)
-                result = AiSystem.perform_action(gs, initiative)
-                if result is None:
-                    raise RuntimeError("AI can't perform action!")
-                if result.policy_log is None:
-                    raise RuntimeError("Expects a search policy log from AI.")
-                TaskPooler.log_message(
-                    f"tree took {result.action_runtime_seconds} seconds"
-                )
-                TaskPooler.log_message(f"\t and {result.policy_log.tree_size} nodes")
-                return result.policy_log.action_value
+                result = TreeRunner.run_tree_task(tree_task=tree_task)
             case _:
-                request_model = ApiTreePayoffRequest(
-                    state=SceneUtils.serialize_state(gs),
+                result = TreeRunner.run_tree_task_api_call(
+                    tree_task=tree_task,
+                    target_url=target,
+                    logging_callback=TaskPooler.log_message,
                 )
-                response: requests.Response | None = None
-                delay_seconds = 30
-                while True:  # Keep retrying requests if it fails
-                    try:
-                        response = requests.post(
-                            f"{target}/api/rpc/experiment/get-tree-payoff",
-                            json=request_model.model_dump(),
-                        )
-                        response.raise_for_status()
-                        break
-                    except requests.RequestException as e:
-                        TaskPooler.log_message(f"Request had error {e}")
-                        TaskPooler.log_message(
-                            f"Rerunning get-tree-payoff in {delay_seconds} seconds"
-                        )
-                        sleep(delay_seconds)
-                        delay_seconds *= 2
-                api_result = ApiTreePayoffResponse.model_validate_json(response.text)
-                return api_result.payoff_value
+        TaskPooler.log_message(f"Tree {tree_task.state_name} done!")
+        return result.payoff_value
 
     @staticmethod
     def _add_ai_configs(

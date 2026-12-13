@@ -2,9 +2,15 @@ from dataclasses import dataclass
 from uuid import UUID
 
 import pytest
-from flanker_ai.search_states.common.ai_branching_service import AiBranchingService
+from flanker_ai.search_states.common.ai_branching_service import (
+    AiBranchingService,
+)
 from flanker_core.gamestate import GameState
-from flanker_core.models.actions import AssaultAction, MoveAction
+from flanker_core.models.actions import (
+    Action,
+    AssaultAction,
+    MoveAction,
+)
 from flanker_core.models.components import (
     AssaultControls,
     CombatUnit,
@@ -15,7 +21,10 @@ from flanker_core.models.components import (
     TerrainFeature,
     Transform,
 )
-from flanker_core.models.outcomes import AssaultOutcomes, FireOutcomes
+from flanker_core.models.outcomes import (
+    AssaultOutcomes,
+    FireOutcomes,
+)
 from flanker_core.models.vec2 import Vec2
 from flanker_core.systems.move_system import MoveSystem
 
@@ -149,7 +158,7 @@ def test_one_interrupt(fixture: Fixture) -> None:
 
 def test_branches(fixture: Fixture) -> None:
 
-    possible_actions = [
+    possible_actions: list[Action] = [
         MoveAction(
             unit_id=fixture.unit_move,
             to=Vec2(20, -10),

@@ -16,7 +16,7 @@ from transposition_experiments.transposition_experiment_models import (
 class _AccuracyTally:
     key_method_name: str
     map_name: str
-    state_populating_method_name: str
+    state_perturb_size: int
     true_positives: int
     false_positives: int
     false_negatives: int
@@ -29,7 +29,7 @@ class _AccuracyTally:
             "Input Sequence": (
                 "Total"
                 if self.is_total
-                else f"{self.state_populating_method_name}-{self.map_name}"
+                else f"perturb-{self.state_perturb_size}-{self.map_name}"
             ),
             "TP": self.true_positives,
             "TN": self.true_negatives,
@@ -81,7 +81,7 @@ class TranspositionVisualizer:
         tally_records.sort(
             key=lambda record: (
                 record.key_method_name,
-                record.state_populating_method_name,
+                record.state_perturb_size,
                 record.map_name,
             )
         )
@@ -101,7 +101,7 @@ class TranspositionVisualizer:
                 _AccuracyTally(
                     key_method_name=tally.key_method_name,
                     map_name="",
-                    state_populating_method_name="",
+                    state_perturb_size=tally.state_perturb_size,
                     true_positives=0,
                     false_positives=0,
                     false_negatives=0,
@@ -147,13 +147,13 @@ class TranspositionVisualizer:
         Returns all permutations of experiments given the experiment set config.
         """
         return [
-            f"{key_methods_name}-{state_method_name}-{map_name}"
+            f"{key_methods_name}-perturb-{state_perturb_size}-{map_name}"
             for (
-                (state_method_name, _),
+                state_perturb_size,
                 (key_methods_name, _),
                 map_name,
             ) in product(
-                experiment_set.state_populating_methods.items(),
+                experiment_set.state_perturb_sizes,
                 experiment_set.transposition_key_methods.items(),
                 experiment_set.maps,
             )
@@ -171,7 +171,7 @@ class TranspositionVisualizer:
         tally = _AccuracyTally(
             key_method_name=metadata.key_method_name,
             map_name=metadata.map_name,
-            state_populating_method_name=metadata.state_populating_method_name,
+            state_perturb_size=metadata.state_perturb_size,
             true_positives=0,
             false_positives=0,
             false_negatives=0,

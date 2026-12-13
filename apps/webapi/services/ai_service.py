@@ -24,6 +24,8 @@ from flanker_core.systems.action_system import ActionSystem
 from webapi.models.experiment_models import (
     TranspositionTestRequest,
     TranspositionTestResponse,
+    TreeResultRequest,
+    TreeResultResponse,
 )
 from webapi.models.inspection_models import (
     ExpectimaxTreeEdgeModel,
@@ -135,16 +137,22 @@ class AiService:
         )
 
     @staticmethod
-    def get_tree_payoff_value(
-        gs: GameState,
-    ) -> float:
+    def get_tree_result(
+        body: TreeResultRequest,
+    ) -> TreeResultResponse:
+        gs = SceneService.deserialize(body.state)
         initiative = ActionSystem.get_initiative(gs)
         result = AiSystem.perform_action(gs, initiative)
         if result is None:
             raise RuntimeError("AI can't perform action!")
         if result.policy_log is None:
             raise RuntimeError("Expects a search policy log from AI.")
-        return result.policy_log.action_value
+        return TreeResultResponse(
+            action=ActionService.map_action_to_model(result.action),
+            action_runtime_seconds=result.action_runtime_seconds,
+            tree_size_nodes=result.policy_log.tree_size,
+            payoff_value=result.policy_log.action_value,
+        )
 
     @staticmethod
     def get_tree_inspection(

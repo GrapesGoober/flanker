@@ -1,6 +1,7 @@
 from flanker_ai.config_models import TranspositionScheme
 from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
+from webapi.models.action_models import ActionModel
 
 
 class CamelCaseConfig:
@@ -25,13 +26,16 @@ class TranspositionTestResponse(BaseModel, CamelCaseConfig):
     key_is_same: bool
 
 
-class TreePayoffRequest(BaseModel, CamelCaseConfig):
-    """Request model for game-tree payoff value."""
+class TreeResultRequest(BaseModel, CamelCaseConfig):
+    """Request model for a game-tree result."""
 
     state: str
 
 
-class TreePayoffResponse(BaseModel, CamelCaseConfig):
-    """Response model for game-tree payoff value."""
+class TreeResultResponse(BaseModel, CamelCaseConfig):
+    """Response model for a game-tree result."""
 
+    action: ActionModel
+    action_runtime_seconds: float
+    tree_size_nodes: int
     payoff_value: float
