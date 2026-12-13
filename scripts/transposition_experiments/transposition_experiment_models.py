@@ -9,12 +9,6 @@ from pydantic import BaseModel, ConfigDict
 from pydantic.alias_generators import to_camel
 
 
-class TranspositionTestResult(BaseModel):
-    key_is_same: bool
-    tree_a_payoff: float
-    tree_b_payoff: float
-
-
 class TranspositionExperimentSetConfig(BaseModel):
     """Input config model for entire transposition experiment-set run."""
 
@@ -71,6 +65,12 @@ class TranspositionTestRun:
     tree_b_payoff: float
     key_methods: list[TranspositionScheme.ALL]
     target: Literal["local"] | str
+
+
+class TranspositionTestResult(BaseModel):
+    key_is_same: bool
+    tree_a_payoff: float
+    tree_b_payoff: float
 
 
 class _ApiCamelCaseConfig:

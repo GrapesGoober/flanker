@@ -123,7 +123,7 @@ class TranspositionExperiments:
             map_gs = SceneUtils.get_game_state(scene_names=[map_name])
             base_states = TreeRunner.load_or_generate_random_states(
                 map_gs=map_gs,
-                states_path=states_root_path / "base-states"/ map_name,
+                states_path=states_root_path / "base-states" / map_name,
                 n_states=experiment_set.target_n_tests,
             )
             for perturb_size in experiment_set.state_perturb_sizes:
