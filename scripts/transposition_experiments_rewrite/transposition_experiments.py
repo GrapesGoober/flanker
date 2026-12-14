@@ -37,10 +37,10 @@ class TranspositionExperiments:
         # Run all trees in parallel
         tree_results_file = results_root_path / "tree-results.jsonl"
 
-        # TODO: add filter to not get tree task if already exists
-        tree_tasks = TranspositionExperiments._get_all_tree_tasks(
+        tree_tasks = TranspositionExperiments._get_needed_tree_tasks(
             experiment_set=experiment_set,
             states=state_inputs,
+            tree_results_file=tree_results_file,
         )
 
         pool_method = "thread"
@@ -155,15 +155,29 @@ class TranspositionExperiments:
         return input_pairs
 
     @staticmethod
-    def _get_all_tree_tasks(
+    def _get_needed_tree_tasks(
         experiment_set: TranspositionExperimentSetConfig,
         states: dict[str, GameState],
+        tree_results_file: Path,
     ) -> list[GroundTruthTreeTask]:
         """
-        Returns all tree tasks.
+        Returns tree tasks that do not yet have any results.
         """
+
+        if not tree_results_file.exists():
+            existing_keys: set[str] = set()
+        else:
+            with tree_results_file.open("r", encoding="utf-8") as file:
+                existing_keys: set[str] = {
+                    GroundTruthTreeResult.model_validate_json(line).state_key
+                    for line in file
+                    if line.strip()
+                }
+
         tree_tasks: list[GroundTruthTreeTask] = []
         for state_key, state in states.items():
+            if state_key in existing_keys:
+                continue
             tree_tasks.append(
                 GroundTruthTreeTask(
                     state_key=state_key,
