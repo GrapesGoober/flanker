@@ -8,6 +8,7 @@ from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
 from flanker_core.gamestate import GameState
 from transposition_experiments_rewrite.transposition_experiment_models import (
+    GroundTruthTreeTask,
     TranspositionExperimentSetConfig,
 )
 
@@ -25,7 +26,7 @@ class TranspositionExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        # Get all the inputs for testing: states and tree payoffs
+        # Get all the states to run the tree payoffs
         states_root_path = results_root_path / "states"
         state_inputs = TranspositionExperiments._get_state_inputs(
             experiment_set=experiment_set, states_root_path=states_root_path
@@ -37,6 +38,13 @@ class TranspositionExperiments:
                 experiment_set,
             )
         ]
+
+        tree_tasks = TranspositionExperiments._get_all_tree_tasks(
+            experiment_set=experiment_set,
+            states=state_inputs,
+        )
+
+        [print(tree_task) for tree_task in tree_tasks]
 
     @staticmethod
     def _get_config(
@@ -122,3 +130,23 @@ class TranspositionExperiments:
                     input_pairs.append((base_name, perturbed_name))
 
         return input_pairs
+
+    @staticmethod
+    def _get_all_tree_tasks(
+        experiment_set: TranspositionExperimentSetConfig,
+        states: dict[str, GameState],
+    ) -> list[GroundTruthTreeTask]:
+        """
+        Returns all tree tasks.
+        """
+        tree_tasks: list[GroundTruthTreeTask] = []
+        for state_key, state in states.items():
+            tree_tasks.append(
+                GroundTruthTreeTask(
+                    state_key=state_key,
+                    game_tree_method=experiment_set.game_tree_method,
+                    state=state,
+                    target=experiment_set.target,
+                )
+            )
+        return tree_tasks

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import Literal
 
 from flanker_ai.config_models import SearchPolicyConfig, TranspositionScheme
+from flanker_core.gamestate import GameState
 from pydantic import BaseModel
 
 
@@ -16,3 +18,17 @@ class TranspositionExperimentSetConfig(BaseModel):
     max_workers: int
     game_tree_method: SearchPolicyConfig
     target: Literal["local"] | str
+
+
+@dataclass
+class GroundTruthTreeTask:
+    state_key: str
+    game_tree_method: SearchPolicyConfig
+    state: GameState
+    target: Literal["local"] | str
+
+
+@dataclass
+class GroundTruthTreeResult:
+    state_key: str
+    payoff_value: str
