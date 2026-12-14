@@ -31,6 +31,12 @@ class TranspositionExperiments:
             experiment_set=experiment_set, states_root_path=states_root_path
         )
         [print(input_key) for input_key in state_inputs.keys()]
+        [
+            print(pair)
+            for pair in TranspositionExperiments._get_input_pairs(
+                experiment_set,
+            )
+        ]
 
     @staticmethod
     def _get_config(
@@ -97,3 +103,22 @@ class TranspositionExperiments:
             state_file.write_text(SceneUtils.serialize_state(gs, indent=2))
 
         return gs
+
+    @staticmethod
+    def _get_input_pairs(
+        experiment_set: TranspositionExperimentSetConfig,
+    ) -> list[tuple[str, str]]:
+        """
+        Placeholder method for pairing inputs together. Just a POC.
+        """
+
+        input_pairs: list[tuple[str, str]] = []
+
+        for map_name in experiment_set.maps:
+            for i in range(experiment_set.target_n_tests):
+                base_name = f"{map_name}-base-state-{i}"
+                for perturb_size in experiment_set.state_perturb_sizes:
+                    perturbed_name = f"{map_name}-perturb-{perturb_size}-state-{i}"
+                    input_pairs.append((base_name, perturbed_name))
+
+        return input_pairs
