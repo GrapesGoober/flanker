@@ -1,6 +1,7 @@
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
+from typing import Callable
 
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
@@ -43,68 +44,56 @@ class TranspositionExperiments:
         experiment_set: TranspositionExperimentSetConfig,
         states_root_path: Path,
     ) -> dict[str, GameState]:
+        """
+        Return all state permutations of all maps, base states, and perturb sizes.
+        The states are resued from `states_root_path` if exists, otherwise re-generated.
+        """
 
         states_root_path.mkdir(parents=True, exist_ok=True)
-
         states: dict[str, GameState] = {}
-
         for map_name in experiment_set.maps:
             map_gs = SceneUtils.get_game_state(scene_names=[map_name])
             for i in range(experiment_set.target_n_tests):
 
                 # For each map, generate n base states
                 base_name = f"{map_name}-base-state-{i}"
-                base_state = TranspositionExperiments._load_or_generate_random_state(
-                    base_map_gs=map_gs,
+                base_state = TranspositionExperiments._load_or_generate_state(
                     state_file=states_root_path / f"{base_name}.json",
+                    state_generator=lambda: (
+                        StatePopulator.populate_state_from_map(map_gs)
+                    ),
                 )
                 states[base_name] = base_state
 
                 # For each base states, generate their corresponding perturbed states
                 for perturb_size in experiment_set.state_perturb_sizes:
                     perturbed_name = f"{map_name}-perturb-{perturb_size}-state-{i}"
-                    state = TranspositionExperiments._load_or_generate_perturbed_state(
-                        base_state=base_state,
+                    state = TranspositionExperiments._load_or_generate_state(
                         state_file=(states_root_path / f"{perturbed_name}.json"),
-                        perturb_size=perturb_size,
+                        state_generator=lambda: (
+                            StatePopulator.get_perturbed_state(
+                                base_state,
+                                size=perturb_size,
+                            )
+                        ),
                     )
                     states[perturbed_name] = state
 
         return states
 
     @staticmethod
-    def _load_or_generate_random_state(
-        base_map_gs: GameState,
+    def _load_or_generate_state(
         state_file: Path,
+        state_generator: Callable[[], GameState],
     ) -> GameState:
         """
-        Load a state from file if exists; otherwise populate a
-        new random one from the given the base map game state.
+        Load a state from file if exists; otherwise generates
+        a new state, save it to file, and return.
         """
         if state_file.exists():
             gs = SceneUtils.deserialize_state(state_file.read_text())
         else:
-            gs = StatePopulator.populate_state_from_map(base_map_gs)
-            state_file.write_text(SceneUtils.serialize_state(gs, indent=2))
-        return gs
-
-    @staticmethod
-    def _load_or_generate_perturbed_state(
-        base_state: GameState,
-        state_file: Path,
-        perturb_size: float,
-    ) -> GameState:
-        """
-        Load a state from file if exists; otherwise return
-        a new perturbed state from the given base state.
-        """
-        if state_file.exists():
-            gs = SceneUtils.deserialize_state(state_file.read_text())
-        else:
-            gs = StatePopulator.get_perturbed_state(
-                base_state,
-                size=perturb_size,
-            )
+            gs = state_generator()
             state_file.write_text(SceneUtils.serialize_state(gs, indent=2))
 
         return gs
