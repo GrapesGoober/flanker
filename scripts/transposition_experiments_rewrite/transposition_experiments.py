@@ -11,6 +11,7 @@ from flanker_core.gamestate import GameState
 from transposition_experiments_rewrite.transposition_experiment_models import (
     GroundTruthTreeResult,
     GroundTruthTreeTask,
+    StateKey,
     StatePairs,
     TranspositionExperimentSetConfig,
 )
@@ -82,7 +83,7 @@ class TranspositionExperiments:
     def _get_state_inputs(
         experiment_set: TranspositionExperimentSetConfig,
         states_root_path: Path,
-    ) -> dict[str, GameState]:
+    ) -> dict[StateKey, GameState]:
         """
         Return all state permutations of all maps, base states, and perturb sizes.
         The states are resued from `states_root_path` if exists, otherwise re-generated.
@@ -92,30 +93,35 @@ class TranspositionExperiments:
 
         # Generate states identified by a string name.
         # This identifier would be used throughout the experiments.
-        # TODO: Should I define a dataclass for this identifier?
-        # Not only that can standardize the naming conventions, but also
-        # allow read/write into specific fields on the file.
-        states: dict[str, GameState] = {}
+        states: dict[StateKey, GameState] = {}
 
         for map_name in experiment_set.maps:
             map_gs = SceneUtils.get_game_state(scene_names=[map_name])
             for i in range(experiment_set.target_n_tests):
 
                 # For each map, generate n base states
-                base_name = f"{map_name}-base-state-{i}"
+                base_state_key = StateKey(
+                    map_name=map_name,
+                    state_type="base",
+                    state_index=i,
+                )
                 base_state = TranspositionExperiments._load_or_generate_state(
-                    state_file=states_root_path / f"{base_name}.json",
+                    state_file=states_root_path / f"{base_state_key}.json",
                     state_generator=lambda: (
                         StatePopulator.populate_state_from_map(map_gs)
                     ),
                 )
-                states[base_name] = base_state
+                states[base_state_key] = base_state
 
                 # For each base states, generate their corresponding perturbed states
                 for perturb_size in experiment_set.state_perturb_sizes:
-                    perturbed_name = f"{map_name}-perturb-{perturb_size}-state-{i}"
+                    perturbed_state_key = StateKey(
+                        map_name=map_name,
+                        state_type=("perturb", perturb_size),
+                        state_index=i,
+                    )
                     state = TranspositionExperiments._load_or_generate_state(
-                        state_file=(states_root_path / f"{perturbed_name}.json"),
+                        state_file=(states_root_path / f"{perturbed_state_key}.json"),
                         state_generator=lambda: (
                             StatePopulator.get_perturbed_state(
                                 base_state,
@@ -123,7 +129,7 @@ class TranspositionExperiments:
                             )
                         ),
                     )
-                    states[perturbed_name] = state
+                    states[perturbed_state_key] = state
 
         return states
 
@@ -147,7 +153,7 @@ class TranspositionExperiments:
     @staticmethod
     def _get_state_pairs(
         experiment_set: TranspositionExperimentSetConfig,
-        states: dict[str, GameState],
+        states: dict[StateKey, GameState],
         tree_results_file: Path,
     ) -> list[StatePairs]:
         """
@@ -164,15 +170,23 @@ class TranspositionExperiments:
         state_pairs: list[StatePairs] = []
         for map_name in experiment_set.maps:
             for i in range(experiment_set.target_n_tests):
-                base_name = f"{map_name}-base-state-{i}"
+                state_a_key = StateKey(
+                    map_name=map_name,
+                    state_type="base",
+                    state_index=i,
+                )
                 for perturb_size in experiment_set.state_perturb_sizes:
-                    perturbed_name = f"{map_name}-perturb-{perturb_size}-state-{i}"
+                    state_b_key = StateKey(
+                        map_name=map_name,
+                        state_type=("perturb", perturb_size),
+                        state_index=i,
+                    )
                     state_pairs.append(
                         StatePairs(
-                            state_a=states[base_name],
-                            state_b=states[perturbed_name],
-                            tree_a_payoff=tree_results[base_name].payoff_value,
-                            tree_b_payoff=tree_results[perturbed_name].payoff_value,
+                            state_a=states[state_a_key],
+                            state_b=states[state_b_key],
+                            tree_a_payoff=tree_results[state_a_key].payoff_value,
+                            tree_b_payoff=tree_results[state_b_key].payoff_value,
                         )
                     )
 
@@ -181,7 +195,7 @@ class TranspositionExperiments:
     @staticmethod
     def _get_needed_tree_tasks(
         experiment_set: TranspositionExperimentSetConfig,
-        states: dict[str, GameState],
+        states: dict[StateKey, GameState],
         tree_results_file: Path,
     ) -> list[GroundTruthTreeTask]:
         """
@@ -246,11 +260,11 @@ class TranspositionExperiments:
     @staticmethod
     def _get_tree_results(
         tree_results_file: Path,
-    ) -> dict[str, GroundTruthTreeResult]:
+    ) -> dict[StateKey, GroundTruthTreeResult]:
         """
         Returns tree results keyed by their state key, if file exists.
         """
-        tree_results: dict[str, GroundTruthTreeResult] = {}
+        tree_results: dict[StateKey, GroundTruthTreeResult] = {}
 
         if not tree_results_file.exists():
             return tree_results

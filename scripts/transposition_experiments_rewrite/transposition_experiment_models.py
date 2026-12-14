@@ -20,15 +20,30 @@ class TranspositionExperimentSetConfig(BaseModel):
     target: Literal["local"] | str
 
 
+@dataclass(frozen=True)
+class StateKey:
+    map_name: str
+    state_type: Literal["base"] | tuple[Literal["perturb"], int]
+    state_index: int
+
+    def __str__(self) -> str:
+        match self.state_type:
+            case "base":
+                type_name = "base"
+            case ("perturb", perturb_size):
+                type_name = f"perturb-{perturb_size}"
+        return f"{self.map_name}-{type_name}-state-{self.state_index}"
+
+
 @dataclass
 class GroundTruthTreeTask:
-    state_key: str
+    state_key: StateKey
     state: GameState
     target: Literal["local"] | str
 
 
 class GroundTruthTreeResult(BaseModel):
-    state_key: str
+    state_key: StateKey
     payoff_value: float
 
 
