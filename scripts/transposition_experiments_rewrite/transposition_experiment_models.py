@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Literal
 
 from flanker_ai.config_models import SearchPolicyConfig, TranspositionScheme
@@ -17,10 +16,3 @@ class TranspositionExperimentSetConfig(BaseModel):
     max_workers: int
     game_tree_method: SearchPolicyConfig
     target: Literal["local"] | str
-
-
-@dataclass(frozen=True)
-class TestInputKey:
-    map_name: str
-    state_population_name: Literal["base-state"] | tuple[Literal["perturb"], int]
-    state_index: int
