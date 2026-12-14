@@ -11,6 +11,7 @@ from flanker_core.gamestate import GameState
 from transposition_experiments_rewrite.transposition_experiment_models import (
     GroundTruthTreeResult,
     GroundTruthTreeTask,
+    StatePairs,
     TranspositionExperimentSetConfig,
 )
 
@@ -34,7 +35,7 @@ class TranspositionExperiments:
             experiment_set=experiment_set, states_root_path=states_root_path
         )
 
-        # Run all trees in parallel
+        # Run all trees in parallel, ahead of the transposition key tests
         tree_results_file = results_root_path / "tree-results.jsonl"
 
         tree_tasks = TranspositionExperiments._get_needed_tree_tasks(
@@ -61,6 +62,14 @@ class TranspositionExperiments:
                 with tree_results_file.open("a") as results_file:
                     results_file.write(result.model_dump_json())
                     results_file.write("\n")
+
+        # Run all the transposition tree tests
+        state_pairs = TranspositionExperiments._get_state_pairs(
+            experiment_set=experiment_set,
+            states=state_inputs,
+            tree_results_file=tree_results_file,
+        )
+        print(state_pairs)
 
     @staticmethod
     def _get_config(
@@ -136,23 +145,38 @@ class TranspositionExperiments:
         return gs
 
     @staticmethod
-    def _get_input_pairs(
+    def _get_state_pairs(
         experiment_set: TranspositionExperimentSetConfig,
-    ) -> list[tuple[str, str]]:
+        states: dict[str, GameState],
+        tree_results_file: Path,
+    ) -> list[StatePairs]:
         """
-        Placeholder method for pairing inputs together. Just a POC.
+        Get state pairs from state files and tree result file.
         """
 
-        input_pairs: list[tuple[str, str]] = []
+        # Grab existing tree results.
+        tree_results = TranspositionExperiments._get_tree_results(
+            tree_results_file,
+        )
 
+        # Loop each map and perturb. Pair a base state to all its
+        # corresponding perturb state.
+        state_pairs: list[StatePairs] = []
         for map_name in experiment_set.maps:
             for i in range(experiment_set.target_n_tests):
                 base_name = f"{map_name}-base-state-{i}"
                 for perturb_size in experiment_set.state_perturb_sizes:
                     perturbed_name = f"{map_name}-perturb-{perturb_size}-state-{i}"
-                    input_pairs.append((base_name, perturbed_name))
+                    state_pairs.append(
+                        StatePairs(
+                            state_a=states[base_name],
+                            state_b=states[perturbed_name],
+                            tree_a_payoff=tree_results[base_name].payoff_value,
+                            tree_b_payoff=tree_results[perturbed_name].payoff_value,
+                        )
+                    )
 
-        return input_pairs
+        return state_pairs
 
     @staticmethod
     def _get_needed_tree_tasks(
@@ -164,19 +188,15 @@ class TranspositionExperiments:
         Returns tree tasks that do not yet have any results.
         """
 
-        if not tree_results_file.exists():
-            existing_keys: set[str] = set()
-        else:
-            with tree_results_file.open("r", encoding="utf-8") as file:
-                existing_keys: set[str] = {
-                    GroundTruthTreeResult.model_validate_json(line).state_key
-                    for line in file
-                    if line.strip()
-                }
+        # Grab existing tree results.
+        tree_results = TranspositionExperiments._get_tree_results(
+            tree_results_file,
+        )
 
+        # Create a new tree task for any state key without tree result.
         tree_tasks: list[GroundTruthTreeTask] = []
         for state_key, state in states.items():
-            if state_key in existing_keys:
+            if state_key in tree_results.keys():
                 continue
             tree_tasks.append(
                 GroundTruthTreeTask(
@@ -222,3 +242,22 @@ class TranspositionExperiments:
             state_key=tree_task.state_key,
             payoff_value=result.payoff_value,
         )
+
+    @staticmethod
+    def _get_tree_results(
+        tree_results_file: Path,
+    ) -> dict[str, GroundTruthTreeResult]:
+        """
+        Returns tree results keyed by their state key, if file exists.
+        """
+        tree_results: dict[str, GroundTruthTreeResult] = {}
+
+        if not tree_results_file.exists():
+            return tree_results
+
+        with tree_results_file.open("r", encoding="utf-8") as file:
+            for line in file:
+                if line.strip():
+                    tree_result = GroundTruthTreeResult.model_validate_json(line)
+                    tree_results[tree_result.state_key] = tree_result
+        return tree_results

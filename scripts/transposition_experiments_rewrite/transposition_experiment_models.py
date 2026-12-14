@@ -30,3 +30,11 @@ class GroundTruthTreeTask:
 class GroundTruthTreeResult(BaseModel):
     state_key: str
     payoff_value: float
+
+
+@dataclass
+class StatePairs:
+    state_a: GameState
+    state_b: GameState
+    tree_a_payoff: float
+    tree_b_payoff: float
