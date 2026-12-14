@@ -23,12 +23,10 @@ class TranspositionExperimentSetConfig(BaseModel):
 @dataclass
 class GroundTruthTreeTask:
     state_key: str
-    game_tree_method: SearchPolicyConfig
     state: GameState
     target: Literal["local"] | str
 
 
-@dataclass
-class GroundTruthTreeResult:
+class GroundTruthTreeResult(BaseModel):
     state_key: str
-    payoff_value: str
+    payoff_value: float
