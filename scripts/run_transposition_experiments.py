@@ -1,4 +1,4 @@
-from transposition_experiments.transposition_experiments import (
+from transposition_experiments_rewrite.transposition_experiments import (
     TranspositionExperiments,
 )
 
