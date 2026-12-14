@@ -161,19 +161,11 @@ class TranspositionExperiments:
         # satisfy the TreeRunner and the API call. Technically the API should
         # only require the state.
         tree_a_value: float = TranspositionExperiments._get_tree_payoff_value(
-            tree_task=TreeRunner.TreeTask(
-                tree_name="transposition",
-                state_name=f"{config.name}-a",
-                gs=state_a,
-            ),
+            gs=state_a,
             target=config.target,
         )
         tree_b_value: float = TranspositionExperiments._get_tree_payoff_value(
-            tree_task=TreeRunner.TreeTask(
-                tree_name="transposition",
-                state_name=f"{config.name}-b",
-                gs=state_b,
-            ),
+            gs=state_b,
             target=config.target,
         )
 
@@ -332,19 +324,27 @@ class TranspositionExperiments:
 
     @staticmethod
     def _get_tree_payoff_value(
-        tree_task: TreeRunner.TreeTask,
+        gs: GameState,
         target: Literal["local"] | str,
     ) -> float:
         match target:
             case "local":
-                result = TreeRunner.run_tree_task(tree_task=tree_task)
+                result = TreeRunner.run_tree_task(gs)
             case _:
+
+                def _log_error(
+                    e: Exception,
+                    delay_seconds: int,
+                ) -> None:
+                    TaskPooler.log_message(f"Tree task request had error {e}")
+                    TaskPooler.log_message(f"Rerunning in {delay_seconds} seconds...")
+
                 result = TreeRunner.run_tree_task_api_call(
-                    tree_task=tree_task,
+                    gs=gs,
                     target_url=target,
-                    logging_callback=TaskPooler.log_message,
+                    on_error_callback=_log_error,
                 )
-        TaskPooler.log_message(f"Tree {tree_task.state_name} done!")
+        TaskPooler.log_message(f"Tree done!")
         return result.payoff_value
 
     @staticmethod

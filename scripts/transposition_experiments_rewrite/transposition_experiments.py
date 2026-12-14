@@ -1,4 +1,3 @@
-from copy import deepcopy
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
@@ -8,9 +7,7 @@ from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
-from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
-from flanker_core.models.components import InitiativeState
 from transposition_experiments_rewrite.transposition_experiment_models import (
     GroundTruthTreeResult,
     GroundTruthTreeTask,
@@ -167,11 +164,10 @@ class TranspositionExperiments:
         """
         tree_tasks: list[GroundTruthTreeTask] = []
         for state_key, state in states.items():
-
             tree_tasks.append(
                 GroundTruthTreeTask(
                     state_key=state_key,
-                    state=TranspositionExperiments._add_ai_configs(
+                    state=TreeRunner.add_ai_configs(
                         state, experiment_set.game_tree_method
                     ),
                     target=experiment_set.target,
@@ -187,49 +183,28 @@ class TranspositionExperiments:
         match tree_task.target:
             case "local":
                 result = TreeRunner.run_tree_task(
-                    tree_task=TreeRunner.TreeTask(
-                        tree_name="",
-                        state_name="",
-                        gs=tree_task.state,
-                    )
+                    gs=tree_task.state,
                 )
             case _:
+
+                def _log_error(
+                    e: Exception,
+                    delay_seconds: int,
+                ) -> None:
+                    TaskPooler.log_message(
+                        f"Tree task request {tree_task.state_key} had error {e}"
+                    )
+                    TaskPooler.log_message(
+                        f"Rerunning {tree_task.state_key} in {delay_seconds} seconds..."
+                    )
+
                 result = TreeRunner.run_tree_task_api_call(
-                    tree_task=TreeRunner.TreeTask(
-                        tree_name="",
-                        state_name="",
-                        gs=tree_task.state,
-                    ),
+                    gs=tree_task.state,
                     target_url=tree_task.target,
-                    logging_callback=TaskPooler.log_message,
+                    on_error_callback=_log_error,
                 )
         TaskPooler.log_message(f"Tree {tree_task.state_key} done!")
         return GroundTruthTreeResult(
             state_key=tree_task.state_key,
             payoff_value=result.payoff_value,
         )
-
-    @staticmethod
-    def _add_ai_configs(
-        gs: GameState,
-        ai_config: SearchPolicyConfig,
-    ) -> GameState:
-        """
-        Returns a copy of game state with AI config.
-        """
-
-        gs = deepcopy(gs)
-
-        gs.add_entity(
-            AiConfigComponent(
-                faction=InitiativeState.Faction.BLUE,
-                config=ai_config,
-            ),
-        )
-        gs.add_entity(
-            AiConfigComponent(
-                faction=InitiativeState.Faction.RED,
-                config=ai_config,
-            ),
-        )
-        return gs

@@ -1,8 +1,7 @@
 from copy import deepcopy
-from dataclasses import dataclass
 from pathlib import Path
 from time import sleep
-from typing import Callable, Iterable
+from typing import Callable
 
 import requests
 from common.action_mapper import ActionMapper
@@ -20,15 +19,7 @@ from pydantic.alias_generators import to_camel
 
 class TreeRunner:
 
-    @dataclass
-    class TreeTask:
-        tree_name: str
-        state_name: str
-        gs: GameState
-
     class TreeResult(BaseModel):
-        tree_name: str
-        state_name: str
         action: ActionModel
         action_runtime_seconds: float
         tree_size_nodes: int
@@ -112,65 +103,20 @@ class TreeRunner:
         return perturbed_states
 
     @staticmethod
-    def get_tree_tasks_if_not_exist(
-        state_inputs_by_name: dict[str, GameState],
-        tree_methods_by_tree_name: dict[str, SearchPolicyConfig],
-        tree_results_root_path: Path,
-    ) -> list[TreeTask]:
-        """
-        Get tree tasks for all state inputs and tree methods.
-        Does not generate a task if the exact tree result already exists.
-        """
-        existing_tasks: set[tuple[str, str]] = {
-            (result.tree_name, result.state_name)
-            for tree_name in tree_methods_by_tree_name
-            for result in TreeRunner._load_tree_results(
-                tree_results_root_path / f"{tree_name}.jsonl"
-            )
-        }
-        return [
-            TreeRunner.TreeTask(
-                tree_name=tree_name,
-                state_name=state_name,
-                gs=TreeRunner._add_ai_configs(state, tree_method),
-            )
-            for tree_name, tree_method in tree_methods_by_tree_name.items()
-            for state_name, state in state_inputs_by_name.items()
-            if (tree_name, state_name) not in existing_tasks
-        ]
-
-    @staticmethod
-    def _load_tree_results(
-        result_path: Path,
-    ) -> Iterable[TreeResult]:
-        """
-        Returns tree results from file, none if exists.
-        """
-        if not result_path.exists():
-            return
-        with result_path.open("r") as results_file:
-            for line in results_file:
-                if not line.strip():
-                    continue
-                yield TreeRunner.TreeResult.model_validate_json(line)
-
-    @staticmethod
     def run_tree_task(
-        tree_task: TreeTask,
+        gs: GameState,
     ) -> TreeResult:
         """
         Run an individual tree task and return its result.
         """
 
-        initiative = ActionSystem.get_initiative(tree_task.gs)
-        result = AiSystem.perform_action(tree_task.gs, initiative)
+        initiative = ActionSystem.get_initiative(gs)
+        result = AiSystem.perform_action(gs, initiative)
         if result is None:
             raise RuntimeError("AI can't perform action!")
         if result.policy_log is None:
             raise RuntimeError("Expects a search policy log from AI.")
         return TreeRunner.TreeResult(
-            tree_name=tree_task.tree_name,
-            state_name=tree_task.state_name,
             action=ActionMapper.map_action_to_model(result.action),
             action_runtime_seconds=result.action_runtime_seconds,
             tree_size_nodes=result.policy_log.tree_size,
@@ -179,16 +125,16 @@ class TreeRunner:
 
     @staticmethod
     def run_tree_task_api_call(
-        tree_task: TreeTask,
+        gs: GameState,
         target_url: str,
-        logging_callback: Callable[[str], None],
+        on_error_callback: Callable[[Exception, int], None],
     ) -> TreeResult:
         """
         Run an individual tree task via an API call, and return its result.
         """
 
         request_model = TreeRunner._ApiTreeResultRequest(
-            state=SceneUtils.serialize_state(tree_task.gs),
+            state=SceneUtils.serialize_state(gs),
         )
         response: requests.Response | None = None
         delay_seconds = 30
@@ -201,19 +147,13 @@ class TreeRunner:
                 response.raise_for_status()
                 break
             except requests.RequestException as e:
-                logging_callback(f"Tree task request had error {e}")
-                logging_callback(
-                    f"Rerunning {tree_task.tree_name}, {tree_task.state_name}"
-                    f"in {delay_seconds} seconds..."
-                )
+                on_error_callback(e, delay_seconds)
                 sleep(delay_seconds)
                 delay_seconds *= 2
         api_result = TreeRunner._ApiTreeResultResponse.model_validate_json(
             response.text
         )
         return TreeRunner.TreeResult(
-            tree_name=tree_task.tree_name,
-            state_name=tree_task.state_name,
             action=api_result.action,
             action_runtime_seconds=api_result.action_runtime_seconds,
             tree_size_nodes=api_result.tree_size_nodes,
@@ -221,7 +161,7 @@ class TreeRunner:
         )
 
     @staticmethod
-    def _add_ai_configs(
+    def add_ai_configs(
         gs: GameState,
         ai_config: SearchPolicyConfig,
     ) -> GameState:
@@ -244,14 +184,3 @@ class TreeRunner:
             ),
         )
         return gs
-
-    @staticmethod
-    def record_tree_test_result(
-        tree_name: str,
-        result: TreeResult,
-        results_root_path: Path,
-    ) -> None:
-        result_path = results_root_path / f"{tree_name}.jsonl"
-        with result_path.open("a") as results_file:
-            results_file.write(result.model_dump_json())
-            results_file.write("\n")
