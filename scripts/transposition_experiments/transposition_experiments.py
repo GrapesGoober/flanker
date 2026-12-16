@@ -4,8 +4,8 @@ from pathlib import Path
 from random import seed
 
 from common.task_pooler import TaskPooler
-from transposition_experiments.experiment_states import ExperimentStates
 from transposition_experiments.ground_truth_trees import GroundTruthTrees
+from transposition_experiments.state_input_generator import StateInputGenerator
 from transposition_experiments.transposition_experiment_models import (
     TranspositionExperimentSetConfig,
 )
@@ -34,7 +34,7 @@ class TranspositionExperiments:
 
         # Get all the states to run the tree payoffs
         states_root_path = results_root_path / "states"
-        state_inputs = ExperimentStates.get_state_inputs(
+        state_inputs = StateInputGenerator.load_or_generate_states(
             experiment_set=experiment_set, states_root_path=states_root_path
         )
 

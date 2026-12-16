@@ -10,9 +10,9 @@ from transposition_experiments.transposition_experiment_models import (
 )
 
 
-class ExperimentStates:
+class StateInputGenerator:
     @staticmethod
-    def get_state_inputs(
+    def load_or_generate_states(
         experiment_set: TranspositionExperimentSetConfig,
         states_root_path: Path,
     ) -> dict[StateKey, GameState]:
@@ -37,7 +37,7 @@ class ExperimentStates:
                     state_type="base",
                     state_index=i,
                 )
-                base_state = ExperimentStates._load_or_generate_state(
+                base_state = StateInputGenerator._load_or_generate_state(
                     state_file=states_root_path / f"{base_state_key}.json",
                     state_generator=lambda: (
                         StatePopulator.populate_state_from_map(map_gs)
@@ -52,7 +52,7 @@ class ExperimentStates:
                         state_type=("perturb", perturb_size),
                         state_index=i,
                     )
-                    state = ExperimentStates._load_or_generate_state(
+                    state = StateInputGenerator._load_or_generate_state(
                         state_file=(states_root_path / f"{perturbed_state_key}.json"),
                         state_generator=lambda: (
                             StatePopulator.get_perturbed_state(
