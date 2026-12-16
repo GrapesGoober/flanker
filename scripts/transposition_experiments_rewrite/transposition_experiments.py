@@ -17,6 +17,7 @@ from transposition_experiments_rewrite.transposition_experiment_models import (
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
     TranspositionTest,
+    TranspositionTestKey,
 )
 
 
@@ -79,7 +80,7 @@ class TranspositionExperiments:
             state_pairs=state_pairs,
         )
 
-        [print(test.experiment_name) for test in transposition_tests]
+        [print(test.test_key) for test in transposition_tests]
 
     @staticmethod
     def _get_config(
@@ -192,8 +193,8 @@ class TranspositionExperiments:
                     )
                     state_pairs.append(
                         StatePair(
-                            state_a_key=state_a_key,
-                            state_b_key=state_b_key,
+                            map_name=map_name,
+                            perturb_size=perturb_size,
                             state_a=states[state_a_key],
                             state_b=states[state_b_key],
                             tree_a_payoff=tree_results[state_a_key].payoff_value,
@@ -212,8 +213,11 @@ class TranspositionExperiments:
         """
         return [
             TranspositionExperimentMetadata(
-                # TODO: remove the implicit naming. Use a dataclass like StateKey.
-                name=f"{key_methods_name}-perturb-{perturb_size}-{map_name}",
+                test_key=TranspositionTestKey(
+                    key_methods_name=key_methods_name,
+                    perturb_size=perturb_size,
+                    map_name=map_name,
+                ),
                 state_perturb_size=perturb_size,
                 key_method_name=key_methods_name,
                 key_methods=key_methods,
@@ -244,10 +248,11 @@ class TranspositionExperiments:
 
         return [
             TranspositionTest(
-                # TODO: have a definition of an experiment, perhaps a state pair key.
-                # This string is so ugly.
-                experiment_name=f"{key_methods_name}-perturb-"
-                f"{state_pair.state_b_key.state_type[1]}-{state_pair.state_b_key.map_name}",
+                test_key=TranspositionTestKey(
+                    key_methods_name=key_methods_name,
+                    perturb_size=state_pair.perturb_size,
+                    map_name=state_pair.map_name,
+                ),
                 state_a=state_pair.state_a,
                 state_b=state_pair.state_b,
                 tree_a_payoff=state_pair.tree_a_payoff,
@@ -271,7 +276,7 @@ class TranspositionExperiments:
     ) -> None:
         results_root_path.mkdir(parents=True, exist_ok=True)
         for metadata in metadatas:
-            file_path = results_root_path / f"{metadata.name}-metadata.json"
+            file_path = results_root_path / f"{metadata.test_key}-metadata.json"
             if file_path.is_file():
                 return
             with file_path.open("w") as metadata_file:

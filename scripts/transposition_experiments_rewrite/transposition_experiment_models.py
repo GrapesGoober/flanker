@@ -53,19 +53,33 @@ class GroundTruthTreeResult(BaseModel):
 
 @dataclass
 class StatePair:
-    # TODO: Should there be a state pair identifier? Like map, perturb? No index?
-    # The base-and-perturbed-state pairing is structured, so define that structuring?
-    state_a_key: StateKey
-    state_b_key: StateKey
+    map_name: str
+    perturb_size: int
     state_a: GameState
     state_b: GameState
     tree_a_payoff: float
     tree_b_payoff: float
 
 
+@dataclass(frozen=True)
+class TranspositionTestKey:
+    """
+    A stringifiable identifier of a transposition test, as a pair of 2 states.
+    The pairing keeps `state_a` as the base state, and `state_b` as perturbed,
+    both the same map. Use this as uniqueness identifier.
+    """
+
+    key_methods_name: str
+    map_name: str
+    perturb_size: int
+
+    def __str__(self) -> str:
+        return f"{self.key_methods_name}-perturb-{self.perturb_size}-{self.map_name}"
+
+
 @dataclass
 class TranspositionTest:
-    experiment_name: str
+    test_key: TranspositionTestKey
     state_a: GameState
     state_b: GameState
     tree_a_payoff: float
@@ -75,8 +89,7 @@ class TranspositionTest:
 
 
 class TranspositionExperimentMetadata(BaseModel):
-    # TODO: remove the implicit naming. Use a dataclass like StateKey.
-    name: str
+    test_key: TranspositionTestKey
     state_perturb_size: int
     key_method_name: str
     key_methods: list[TranspositionScheme.ALL]
