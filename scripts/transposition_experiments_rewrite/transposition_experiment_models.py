@@ -5,7 +5,8 @@ from typing import Literal
 
 from flanker_ai.config_models import SearchPolicyConfig, TranspositionScheme
 from flanker_core.gamestate import GameState
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
+from pydantic.alias_generators import to_camel
 
 
 class TranspositionExperimentSetConfig(BaseModel):
@@ -90,9 +91,34 @@ class TranspositionTest:
 
 class TranspositionExperimentMetadata(BaseModel):
     test_key: TranspositionTestKey
-    state_perturb_size: int
-    key_method_name: str
     key_methods: list[TranspositionScheme.ALL]
-    map_name: str
     n_tests: int
     target_n_tests: int
+
+
+class TranspositionTestResult(BaseModel):
+    key_is_same: bool
+    tree_a_payoff: float
+    tree_b_payoff: float
+
+
+class _ApiCamelCaseConfig:
+    model_config = ConfigDict(
+        alias_generator=to_camel,
+        populate_by_name=True,
+        from_attributes=True,
+    )
+
+
+class ApiTranspositionTestRequest(BaseModel, _ApiCamelCaseConfig):
+    """Request model for transposition experiment tests."""
+
+    state_a: str
+    state_b: str
+    key_methods: list[TranspositionScheme.ALL]
+
+
+class ApiTranspositionTestResponse(BaseModel, _ApiCamelCaseConfig):
+    """Response model for transposition experiment tests."""
+
+    key_is_same: bool
