@@ -8,7 +8,7 @@ from match_experiments.experiment_models import (
 from transposition_experiments.models import (
     TranspositionExperimentSetConfig,
 )
-from tree_experiments.tree_experiment_models import (
+from tree_experiments.models import (
     TreeExperimentSetConfig,
 )
 

@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Iterable
 
 import numpy as np
-from tree_experiments.tree_experiment_models import (
+from tree_experiments.models import (
     GameTreeResult,
     TreeExperimentSetConfig,
 )

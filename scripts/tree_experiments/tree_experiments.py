@@ -10,7 +10,7 @@ from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
 from flanker_ai.config_models import SearchPolicyConfig
 from flanker_core.gamestate import GameState
-from tree_experiments.tree_experiment_models import (
+from tree_experiments.models import (
     GameTreeResult,
     GameTreeRun,
     TreeExperimentSetConfig,
