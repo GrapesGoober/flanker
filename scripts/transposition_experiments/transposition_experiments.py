@@ -4,7 +4,7 @@ from pathlib import Path
 from random import seed
 
 from common.task_pooler import TaskPooler
-from transposition_experiments.ground_truth_trees import TreeTasks
+from transposition_experiments.ground_truth_trees import GroundTruthTrees
 from transposition_experiments.models import (
     TranspositionExperimentSetConfig,
 )
@@ -40,7 +40,7 @@ class TranspositionExperiments:
 
         # Run all trees in parallel, ahead of the transposition key tests
         tree_results_file = results_root_path / "tree-results.jsonl"
-        tree_tasks = TreeTasks.get_needed_tree_tasks(
+        tree_tasks = GroundTruthTrees.get_needed_tree_tasks(
             experiment_set=experiment_set,
             states=state_inputs,
             tree_results_file=tree_results_file,
@@ -52,7 +52,7 @@ class TranspositionExperiments:
             log_lock=log_lock,
         ) as pool:
             test_results = pool.imap_unordered(
-                TreeTasks.run_tree_task,
+                GroundTruthTrees.run_tree_task,
                 tree_tasks,
             )
             for test_result in test_results:
