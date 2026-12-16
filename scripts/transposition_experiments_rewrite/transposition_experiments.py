@@ -13,9 +13,10 @@ from transposition_experiments_rewrite.transposition_experiment_models import (
     GroundTruthTreeResult,
     GroundTruthTreeTask,
     StateKey,
-    StatePairs,
+    StatePair,
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
+    TranspositionTest,
 )
 
 
@@ -73,8 +74,12 @@ class TranspositionExperiments:
         )
         metadatas = TranspositionExperiments._get_metadatas(experiment_set)
         TranspositionExperiments._init_metadata_files(metadatas, results_root_path)
+        transposition_tests = TranspositionExperiments._get_all_transposition_tests(
+            experiment_set=experiment_set,
+            state_pairs=state_pairs,
+        )
 
-        print(state_pairs)
+        [print(test.experiment_name) for test in transposition_tests]
 
     @staticmethod
     def _get_config(
@@ -159,7 +164,7 @@ class TranspositionExperiments:
         experiment_set: TranspositionExperimentSetConfig,
         states: dict[StateKey, GameState],
         tree_results_file: Path,
-    ) -> list[StatePairs]:
+    ) -> list[StatePair]:
         """
         Get state pairs from state files and tree result file.
         """
@@ -171,7 +176,7 @@ class TranspositionExperiments:
 
         # Loop each map and perturb. Pair a base state to all its
         # corresponding perturb state.
-        state_pairs: list[StatePairs] = []
+        state_pairs: list[StatePair] = []
         for map_name in experiment_set.maps:
             for i in range(experiment_set.target_n_tests):
                 state_a_key = StateKey(
@@ -186,7 +191,9 @@ class TranspositionExperiments:
                         state_index=i,
                     )
                     state_pairs.append(
-                        StatePairs(
+                        StatePair(
+                            state_a_key=state_a_key,
+                            state_b_key=state_b_key,
                             state_a=states[state_a_key],
                             state_b=states[state_b_key],
                             tree_a_payoff=tree_results[state_a_key].payoff_value,
@@ -222,6 +229,38 @@ class TranspositionExperiments:
                 experiment_set.state_perturb_sizes,
                 experiment_set.transposition_key_methods.items(),
                 experiment_set.maps,
+            )
+        ]
+
+    @staticmethod
+    def _get_all_transposition_tests(
+        experiment_set: TranspositionExperimentSetConfig,
+        state_pairs: list[StatePair],
+    ) -> list[TranspositionTest]:
+        """
+        For each state pair, generate a set of transposition comparison tests
+        for all key methods.
+        """
+
+        return [
+            TranspositionTest(
+                # TODO: have a definition of an experiment, perhaps a state pair key.
+                # This string is so ugly.
+                experiment_name=f"{key_methods_name}-perturb-"
+                f"{state_pair.state_b_key.state_type[1]}-{state_pair.state_b_key.map_name}",
+                state_a=state_pair.state_a,
+                state_b=state_pair.state_b,
+                tree_a_payoff=state_pair.tree_a_payoff,
+                tree_b_payoff=state_pair.tree_b_payoff,
+                key_methods=key_methods,
+                target=experiment_set.target,
+            )
+            for (
+                state_pair,
+                (key_methods_name, key_methods),
+            ) in product(
+                state_pairs,
+                experiment_set.transposition_key_methods.items(),
             )
         ]
 

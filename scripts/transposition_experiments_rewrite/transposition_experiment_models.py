@@ -52,11 +52,26 @@ class GroundTruthTreeResult(BaseModel):
 
 
 @dataclass
-class StatePairs:
+class StatePair:
+    # TODO: Should there be a state pair identifier? Like map, perturb? No index?
+    # The base-and-perturbed-state pairing is structured, so define that structuring?
+    state_a_key: StateKey
+    state_b_key: StateKey
     state_a: GameState
     state_b: GameState
     tree_a_payoff: float
     tree_b_payoff: float
+
+
+@dataclass
+class TranspositionTest:
+    experiment_name: str
+    state_a: GameState
+    state_b: GameState
+    tree_a_payoff: float
+    tree_b_payoff: float
+    key_methods: list[TranspositionScheme.ALL]
+    target: Literal["local"] | str
 
 
 class TranspositionExperimentMetadata(BaseModel):
