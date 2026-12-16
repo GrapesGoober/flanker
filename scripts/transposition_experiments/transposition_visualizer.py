@@ -169,9 +169,9 @@ class TranspositionVisualizer:
         of the same experiment.
         """
         tally = _AccuracyTally(
-            key_method_name=metadata.key_method_name,
-            map_name=metadata.map_name,
-            state_perturb_size=metadata.state_perturb_size,
+            key_method_name=metadata.test_key.key_methods_name,
+            map_name=metadata.test_key.map_name,
+            state_perturb_size=metadata.test_key.perturb_size,
             true_positives=0,
             false_positives=0,
             false_negatives=0,

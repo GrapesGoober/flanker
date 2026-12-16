@@ -1,4 +1,4 @@
-from transposition_experiments_rewrite.transposition_visualizer import (
+from transposition_experiments.transposition_visualizer import (
     TranspositionVisualizer,
 )
 
