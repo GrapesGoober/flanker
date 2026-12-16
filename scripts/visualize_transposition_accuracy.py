@@ -1,4 +1,6 @@
-from transposition_experiments.transposition_visualizer import TranspositionVisualizer
+from transposition_experiments_rewrite.transposition_visualizer import (
+    TranspositionVisualizer,
+)
 
 
 def main() -> None:
