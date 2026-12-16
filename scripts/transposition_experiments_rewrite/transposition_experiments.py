@@ -1,3 +1,4 @@
+from itertools import product
 from multiprocessing import Lock
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
@@ -13,6 +14,7 @@ from transposition_experiments_rewrite.transposition_experiment_models import (
     GroundTruthTreeTask,
     StateKey,
     StatePairs,
+    TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
 )
 
@@ -30,6 +32,11 @@ class TranspositionExperiments:
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
+        # Local gets true parallelism, cloud experiments get threaded
+        pool_method = "thread"
+        if experiment_set.target == "local":
+            pool_method = "process"
+
         # Get all the states to run the tree payoffs
         states_root_path = results_root_path / "states"
         state_inputs = TranspositionExperiments._get_state_inputs(
@@ -38,17 +45,11 @@ class TranspositionExperiments:
 
         # Run all trees in parallel, ahead of the transposition key tests
         tree_results_file = results_root_path / "tree-results.jsonl"
-
         tree_tasks = TranspositionExperiments._get_needed_tree_tasks(
             experiment_set=experiment_set,
             states=state_inputs,
             tree_results_file=tree_results_file,
         )
-
-        pool_method = "thread"
-        if experiment_set.target == "local":
-            pool_method = "process"
-
         with TaskPooler.get_pool(
             pool_method=pool_method,
             max_workers=experiment_set.max_workers,
@@ -70,6 +71,9 @@ class TranspositionExperiments:
             states=state_inputs,
             tree_results_file=tree_results_file,
         )
+        metadatas = TranspositionExperiments._get_metadatas(experiment_set)
+        TranspositionExperiments._init_metadata_files(metadatas, results_root_path)
+
         print(state_pairs)
 
     @staticmethod
@@ -191,6 +195,48 @@ class TranspositionExperiments:
                     )
 
         return state_pairs
+
+    @staticmethod
+    def _get_metadatas(
+        experiment_set: TranspositionExperimentSetConfig,
+    ) -> list[TranspositionExperimentMetadata]:
+        """
+        Returns metadatas.
+        """
+        return [
+            TranspositionExperimentMetadata(
+                # TODO: remove the implicit naming. Use a dataclass like StateKey.
+                name=f"{key_methods_name}-perturb-{perturb_size}-{map_name}",
+                state_perturb_size=perturb_size,
+                key_method_name=key_methods_name,
+                key_methods=key_methods,
+                map_name=map_name,
+                n_tests=0,
+                target_n_tests=experiment_set.target_n_tests,
+            )
+            for (
+                perturb_size,
+                (key_methods_name, key_methods),
+                map_name,
+            ) in product(
+                experiment_set.state_perturb_sizes,
+                experiment_set.transposition_key_methods.items(),
+                experiment_set.maps,
+            )
+        ]
+
+    @staticmethod
+    def _init_metadata_files(
+        metadatas: list[TranspositionExperimentMetadata],
+        results_root_path: Path,
+    ) -> None:
+        results_root_path.mkdir(parents=True, exist_ok=True)
+        for metadata in metadatas:
+            file_path = results_root_path / f"{metadata.name}-metadata.json"
+            if file_path.is_file():
+                return
+            with file_path.open("w") as metadata_file:
+                metadata_file.write(metadata.model_dump_json(indent=2))
 
     @staticmethod
     def _get_needed_tree_tasks(

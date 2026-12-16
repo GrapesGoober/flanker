@@ -22,6 +22,10 @@ class TranspositionExperimentSetConfig(BaseModel):
 
 @dataclass(frozen=True)
 class StateKey:
+    """
+    A stringifiable identifier of a state. Use this as uniqueness identity.
+    """
+
     map_name: str
     state_type: Literal["base"] | tuple[Literal["perturb"], int]
     state_index: int
@@ -53,3 +57,14 @@ class StatePairs:
     state_b: GameState
     tree_a_payoff: float
     tree_b_payoff: float
+
+
+class TranspositionExperimentMetadata(BaseModel):
+    # TODO: remove the implicit naming. Use a dataclass like StateKey.
+    name: str
+    state_perturb_size: int
+    key_method_name: str
+    key_methods: list[TranspositionScheme.ALL]
+    map_name: str
+    n_tests: int
+    target_n_tests: int
