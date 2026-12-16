@@ -1,5 +1,4 @@
 from copy import deepcopy
-from pathlib import Path
 from time import sleep
 from typing import Callable
 
@@ -7,7 +6,6 @@ import requests
 from common.action_mapper import ActionMapper
 from common.action_models import ActionModel
 from common.scene_utils import SceneUtils
-from common.state_populator import StatePopulator
 from flanker_ai.ai_system import AiSystem
 from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
 from flanker_core.gamestate import GameState
@@ -44,33 +42,6 @@ class TreeRunner:
         action_runtime_seconds: float
         tree_size_nodes: int
         payoff_value: float
-
-    @staticmethod
-    def load_or_generate_random_states(
-        map_gs: GameState,
-        states_path: Path,
-        n_states: int,
-    ) -> dict[str, GameState]:
-        """
-        Loads state from file if exists; otherwise populate a
-        new random one from the given map game state.
-        """
-        states_path.mkdir(parents=True, exist_ok=True)
-
-        state_inputs: dict[str, GameState] = {}
-        for i in range(n_states):
-            state_name = f"state-{i}"
-            state_file = states_path / f"{state_name}.json"
-
-            if state_file.exists():
-                gs = SceneUtils.deserialize_state(state_file.read_text())
-            else:
-                gs = StatePopulator.populate_state_from_map(map_gs)
-                state_file.write_text(SceneUtils.serialize_state(gs))
-
-            state_inputs[state_name] = gs
-
-        return state_inputs
 
     @staticmethod
     def run_tree_task(

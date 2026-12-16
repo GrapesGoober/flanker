@@ -5,6 +5,7 @@ from random import seed
 from typing import Iterable, Literal
 
 from common.scene_utils import SceneUtils
+from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
 from flanker_ai.config_models import SearchPolicyConfig
@@ -35,7 +36,7 @@ class TreeExperiments:
         TaskPooler.log_message("Loading states...")
         state_inputs_path = results_root_path / "states"
         map_gs = SceneUtils.get_game_state(scene_names=[experiment_set.map])
-        state_inputs = TreeRunner.load_or_generate_random_states(
+        state_inputs = TreeExperiments._load_or_generate_random_states(
             map_gs=map_gs,
             states_path=state_inputs_path / experiment_set.map,
             n_states=experiment_set.target_n_tests,
@@ -73,6 +74,33 @@ class TreeExperiments:
                     results_file.write("\n")
 
         TaskPooler.log_message("Trees Done!")
+
+    @staticmethod
+    def _load_or_generate_random_states(
+        map_gs: GameState,
+        states_path: Path,
+        n_states: int,
+    ) -> dict[str, GameState]:
+        """
+        Loads state from file if exists; otherwise populate a
+        new random one from the given map game state.
+        """
+        states_path.mkdir(parents=True, exist_ok=True)
+
+        state_inputs: dict[str, GameState] = {}
+        for i in range(n_states):
+            state_name = f"state-{i}"
+            state_file = states_path / f"{state_name}.json"
+
+            if state_file.exists():
+                gs = SceneUtils.deserialize_state(state_file.read_text())
+            else:
+                gs = StatePopulator.populate_state_from_map(map_gs)
+                state_file.write_text(SceneUtils.serialize_state(gs))
+
+            state_inputs[state_name] = gs
+
+        return state_inputs
 
     @staticmethod
     def get_tree_tasks_if_not_exist(
