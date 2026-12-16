@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Iterable
 
 import pandas as pd
-from transposition_experiments.transposition_experiment_models import (
+from transposition_experiments.models import (
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
     TranspositionTestResult,

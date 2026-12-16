@@ -2,11 +2,15 @@ import json
 
 from common.scene_utils import SceneUtils
 from flanker_core.serializer import Serializer
-from match_experiments.experiment_models import MatchExperimentSetConfig
-from transposition_experiments.transposition_experiment_models import (
+from match_experiments.experiment_models import (
+    MatchExperimentSetConfig,
+)
+from transposition_experiments.models import (
     TranspositionExperimentSetConfig,
 )
-from tree_experiments.tree_experiment_models import TreeExperimentSetConfig
+from tree_experiments.tree_experiment_models import (
+    TreeExperimentSetConfig,
+)
 
 if __name__ == "__main__":
     component_types = list(SceneUtils.get_component_types())

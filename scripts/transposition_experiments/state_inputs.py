@@ -4,13 +4,13 @@ from typing import Callable
 from common.scene_utils import SceneUtils
 from common.state_populator import StatePopulator
 from flanker_core.gamestate import GameState
-from transposition_experiments.transposition_experiment_models import (
+from transposition_experiments.models import (
     StateKey,
     TranspositionExperimentSetConfig,
 )
 
 
-class StateInputGenerator:
+class StateInputs:
     @staticmethod
     def load_or_generate_states(
         experiment_set: TranspositionExperimentSetConfig,
@@ -37,7 +37,7 @@ class StateInputGenerator:
                     state_type="base",
                     state_index=i,
                 )
-                base_state = StateInputGenerator._load_or_generate_state(
+                base_state = StateInputs._load_or_generate_state(
                     state_file=states_root_path / f"{base_state_key}.json",
                     state_generator=lambda: (
                         StatePopulator.populate_state_from_map(map_gs)
@@ -52,7 +52,7 @@ class StateInputGenerator:
                         state_type=("perturb", perturb_size),
                         state_index=i,
                     )
-                    state = StateInputGenerator._load_or_generate_state(
+                    state = StateInputs._load_or_generate_state(
                         state_file=(states_root_path / f"{perturbed_state_key}.json"),
                         state_generator=lambda: (
                             StatePopulator.get_perturbed_state(

@@ -3,7 +3,7 @@ from pathlib import Path
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
 from flanker_core.gamestate import GameState
-from transposition_experiments.transposition_experiment_models import (
+from transposition_experiments.models import (
     GroundTruthTreeResult,
     GroundTruthTreeTask,
     StateKey,

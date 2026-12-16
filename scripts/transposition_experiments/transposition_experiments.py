@@ -4,11 +4,11 @@ from pathlib import Path
 from random import seed
 
 from common.task_pooler import TaskPooler
-from transposition_experiments.ground_truth_trees import GroundTruthTrees
-from transposition_experiments.state_input_generator import StateInputGenerator
-from transposition_experiments.transposition_experiment_models import (
+from transposition_experiments.ground_truth_trees import TreeTasks
+from transposition_experiments.models import (
     TranspositionExperimentSetConfig,
 )
+from transposition_experiments.state_inputs import StateInputs
 from transposition_experiments.transposition_tests import TranspositionTests
 
 
@@ -34,13 +34,13 @@ class TranspositionExperiments:
 
         # Get all the states to run the tree payoffs
         states_root_path = results_root_path / "states"
-        state_inputs = StateInputGenerator.load_or_generate_states(
+        state_inputs = StateInputs.load_or_generate_states(
             experiment_set=experiment_set, states_root_path=states_root_path
         )
 
         # Run all trees in parallel, ahead of the transposition key tests
         tree_results_file = results_root_path / "tree-results.jsonl"
-        tree_tasks = GroundTruthTrees.get_needed_tree_tasks(
+        tree_tasks = TreeTasks.get_needed_tree_tasks(
             experiment_set=experiment_set,
             states=state_inputs,
             tree_results_file=tree_results_file,
@@ -52,7 +52,7 @@ class TranspositionExperiments:
             log_lock=log_lock,
         ) as pool:
             test_results = pool.imap_unordered(
-                GroundTruthTrees.run_tree_task,
+                TreeTasks.run_tree_task,
                 tree_tasks,
             )
             for test_result in test_results:

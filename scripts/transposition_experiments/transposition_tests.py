@@ -11,7 +11,7 @@ from flanker_ai.search_states.common.ai_transposition_key_service import (
 )
 from flanker_core.gamestate import GameState
 from transposition_experiments.ground_truth_trees import GroundTruthTrees
-from transposition_experiments.transposition_experiment_models import (
+from transposition_experiments.models import (
     ApiTranspositionTestRequest,
     ApiTranspositionTestResponse,
     StateKey,
