@@ -36,7 +36,8 @@ class TranspositionExperiments:
         TaskPooler.log_message("Generating states if needed...")
         states_root_path = results_root_path / "states"
         state_inputs = StateInputs.load_or_generate_states(
-            experiment_set=experiment_set, states_root_path=states_root_path
+            experiment_set=experiment_set,
+            states_root_path=states_root_path,
         )
 
         # Run all trees in parallel, ahead of the transposition key tests
@@ -64,17 +65,16 @@ class TranspositionExperiments:
 
         # Run all the transposition tree tests
         TaskPooler.log_message("Running transposition tests...")
-        state_pairs = TranspositionTests.get_state_pairs(
-            experiment_set=experiment_set,
-            states=state_inputs,
-            tree_results_file=tree_results_file,
-        )
+
         metadatas = TranspositionTests.get_metadatas(experiment_set)
         for metadata in metadatas:
             TranspositionTests.write_metadata(metadata, results_root_path)
+
+        tree_results = GroundTruthTrees.get_tree_results(tree_results_file)
         transposition_tests = TranspositionTests.get_all_transposition_tests(
             experiment_set=experiment_set,
-            state_pairs=state_pairs,
+            states=state_inputs,
+            tree_results=tree_results,
         )
         with TaskPooler.get_pool(
             pool_method=pool_method,

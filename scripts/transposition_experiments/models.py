@@ -52,16 +52,6 @@ class GroundTruthTreeResult(BaseModel):
     payoff_value: float
 
 
-@dataclass
-class StatePair:
-    map_name: str
-    perturb_size: int
-    state_a: GameState
-    state_b: GameState
-    tree_a_payoff: float
-    tree_b_payoff: float
-
-
 @dataclass(frozen=True)
 class TranspositionTestKey:
     """

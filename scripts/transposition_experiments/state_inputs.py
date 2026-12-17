@@ -27,6 +27,9 @@ class StateInputs:
         # This identifier would be used throughout the experiments.
         states: dict[StateKey, GameState] = {}
 
+        # TODO: this has duplicate looping logic as get_all_transposition_tests.
+        # This permutation is the heart of this test, so it should be defined
+        # somewhere safe.
         for map_name in experiment_set.maps:
             map_gs = SceneUtils.get_game_state(scene_names=[map_name])
             for i in range(experiment_set.target_n_tests):
