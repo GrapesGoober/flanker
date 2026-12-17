@@ -33,12 +33,14 @@ class TranspositionExperiments:
             pool_method = "process"
 
         # Get all the states to run the tree payoffs
+        TaskPooler.log_message("Generating states if needed...")
         states_root_path = results_root_path / "states"
         state_inputs = StateInputs.load_or_generate_states(
             experiment_set=experiment_set, states_root_path=states_root_path
         )
 
         # Run all trees in parallel, ahead of the transposition key tests
+        TaskPooler.log_message("Running trees if needed...")
         tree_results_file = results_root_path / "tree-results.jsonl"
         tree_tasks = GroundTruthTrees.get_needed_tree_tasks(
             experiment_set=experiment_set,
@@ -61,6 +63,7 @@ class TranspositionExperiments:
                     results_file.write("\n")
 
         # Run all the transposition tree tests
+        TaskPooler.log_message("Running transposition tests...")
         state_pairs = TranspositionTests.get_state_pairs(
             experiment_set=experiment_set,
             states=state_inputs,
@@ -73,8 +76,6 @@ class TranspositionExperiments:
             experiment_set=experiment_set,
             state_pairs=state_pairs,
         )
-
-        # Run all the tests.
         with TaskPooler.get_pool(
             pool_method=pool_method,
             max_workers=experiment_set.max_workers,
