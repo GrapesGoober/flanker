@@ -70,21 +70,20 @@ class TranspositionTests:
         """
         Pairs up the base states and trees against their perturbed counterparts
         into a transposition test, for all transposition key methods. This assumes
-        that the states and tree results are completed. If any is missing, will throw
-        a key error.
+        that the states and tree results all the `StateKey` permutations, otherwise
+        will throw `KeyError`.
         """
 
         tests: list[TranspositionTest] = []
-        for (
-            map_name,
-            perturb_size,
-            (key_methods_name, key_methods),
-        ) in product(
+        for map_name, perturb_size, index in product(
             experiment_set.maps,
             experiment_set.state_perturb_sizes,
-            experiment_set.transposition_key_methods.items(),
+            range(experiment_set.target_n_tests),
         ):
-            for index in range(experiment_set.target_n_tests):
+            for (
+                key_methods_name,
+                key_methods,
+            ) in experiment_set.transposition_key_methods.items():
                 state_a_key = StateKey(
                     map_name=map_name,
                     state_type="base",

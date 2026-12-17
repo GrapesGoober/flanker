@@ -1,3 +1,4 @@
+from itertools import product
 from pathlib import Path
 from typing import Callable
 
@@ -11,6 +12,7 @@ from transposition_experiments.models import (
 
 
 class StateInputs:
+
     @staticmethod
     def load_or_generate_states(
         experiment_set: TranspositionExperimentSetConfig,
@@ -23,49 +25,43 @@ class StateInputs:
 
         states_root_path.mkdir(parents=True, exist_ok=True)
 
-        # Generate states identified by a string name.
-        # This identifier would be used throughout the experiments.
         states: dict[StateKey, GameState] = {}
+        for map_name, perturb_size, index in product(
+            experiment_set.maps,
+            experiment_set.state_perturb_sizes,
+            range(experiment_set.target_n_tests),
+        ):
+            base_state_key = StateKey(
+                map_name=map_name,
+                state_type="base",
+                state_index=index,
+            )
+            perturbed_state_key = StateKey(
+                map_name=map_name,
+                state_type=("perturb", perturb_size),
+                state_index=index,
+            )
 
-        # TODO: this has duplicate looping logic as get_all_transposition_tests.
-        # This permutation is the heart of this test, so it should be defined
-        # somewhere safe.
-        for map_name in experiment_set.maps:
             map_gs = SceneUtils.get_game_state(scene_names=[map_name])
-            for i in range(experiment_set.target_n_tests):
+            base_state = StateInputs._load_or_generate_state(
+                state_file=states_root_path / f"{base_state_key}.json",
+                state_generator=lambda: (
+                    StatePopulator.populate_state_from_map(map_gs)
+                ),
+            )
 
-                # For each map, generate n base states
-                base_state_key = StateKey(
-                    map_name=map_name,
-                    state_type="base",
-                    state_index=i,
-                )
-                base_state = StateInputs._load_or_generate_state(
-                    state_file=states_root_path / f"{base_state_key}.json",
-                    state_generator=lambda: (
-                        StatePopulator.populate_state_from_map(map_gs)
-                    ),
-                )
-                states[base_state_key] = base_state
-
-                # For each base states, generate their corresponding perturbed states
-                for perturb_size in experiment_set.state_perturb_sizes:
-                    perturbed_state_key = StateKey(
-                        map_name=map_name,
-                        state_type=("perturb", perturb_size),
-                        state_index=i,
+            perturbed_state = StateInputs._load_or_generate_state(
+                state_file=(states_root_path / f"{perturbed_state_key}.json"),
+                state_generator=lambda: (
+                    StatePopulator.get_perturbed_state(
+                        base_state,
+                        size=perturb_size,
                     )
-                    state = StateInputs._load_or_generate_state(
-                        state_file=(states_root_path / f"{perturbed_state_key}.json"),
-                        state_generator=lambda: (
-                            StatePopulator.get_perturbed_state(
-                                base_state,
-                                size=perturb_size,
-                            )
-                        ),
-                    )
-                    states[perturbed_state_key] = state
+                ),
+            )
 
+            states[base_state_key] = base_state
+            states[perturbed_state_key] = perturbed_state
         return states
 
     @staticmethod
