@@ -3,8 +3,8 @@ from pathlib import Path
 from typing import Iterable
 
 import numpy as np
-from common.tree_runner import TreeRunner
-from tree_experiments.tree_experiment_models import (
+from tree_experiments.models import (
+    GameTreeResult,
     TreeExperimentSetConfig,
 )
 
@@ -79,23 +79,25 @@ class TreeVisualizer:
     def _get_tree_test_results(
         tree_name: str,
         results_root_path: Path,
-    ) -> Iterable[tuple[str, TreeRunner.TreeResult]]:
+    ) -> Iterable[tuple[str, GameTreeResult]]:
         result_path = results_root_path / f"{tree_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
-                    result = TreeRunner.TreeResult.model_validate_json(line)
+                    result = GameTreeResult.model_validate_json(line)
                     yield result.state_name, result
 
     @staticmethod
     def _get_aggregated_tree_results(
-        tree_results: list[TreeRunner.TreeResult],
+        tree_results: list[GameTreeResult],
     ) -> _AggregatedTreeResults:
         average_runtime = float(
-            np.mean([result.action_runtime_seconds for result in tree_results])
+            np.mean(
+                [result.tree_result.action_runtime_seconds for result in tree_results]
+            )
         )
         average_tree_size = float(
-            np.mean([result.tree_size_nodes for result in tree_results])
+            np.mean([result.tree_result.tree_size_nodes for result in tree_results])
         )
         return _AggregatedTreeResults(
             average_runtime=average_runtime,
@@ -104,8 +106,8 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_optimal_action_accuracy(
-        testing_tree_results: dict[str, TreeRunner.TreeResult],
-        ground_truth_results: dict[str, TreeRunner.TreeResult],
+        testing_tree_results: dict[str, GameTreeResult],
+        ground_truth_results: dict[str, GameTreeResult],
     ) -> _AccuracyTreeResults:
         if testing_tree_results.keys() != ground_truth_results.keys():
             raise ValueError(
@@ -114,7 +116,10 @@ class TreeVisualizer:
 
         accuracy = _AccuracyTreeResults(hits=0, misses=0)
         for state_name, testing_result in testing_tree_results.items():
-            if testing_result.action == ground_truth_results[state_name].action:
+            if (
+                testing_result.tree_result.action
+                == ground_truth_results[state_name].tree_result.action
+            ):
                 accuracy.hits += 1
             else:
                 accuracy.misses += 1

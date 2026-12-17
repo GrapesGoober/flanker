@@ -58,6 +58,7 @@ class SceneUtils:
     @staticmethod
     def serialize_state(
         gs: GameState,
+        indent: int | None = None,
     ) -> str:
         "Serialize a game state into JSON string."
 
@@ -70,6 +71,7 @@ class SceneUtils:
         return Serializer.serialize(
             entities=gs.dump(),
             component_types=component_types,
+            indent=indent,
         )
 
     @staticmethod

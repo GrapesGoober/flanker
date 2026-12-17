@@ -3,6 +3,7 @@ from typing import Literal
 
 from common.tree_runner import TreeRunner
 from flanker_ai.config_models import SearchPolicyConfig
+from flanker_core.gamestate import GameState
 from pydantic import BaseModel
 
 
@@ -19,5 +20,13 @@ class TreeExperimentSetConfig(BaseModel):
 
 @dataclass
 class GameTreeRun:
-    tree_task: TreeRunner.TreeTask
+    tree_name: str
+    state_name: str
+    gs: GameState
     target: Literal["local"] | str
+
+
+class GameTreeResult(BaseModel):
+    tree_name: str
+    state_name: str
+    tree_result: TreeRunner.TreeResult

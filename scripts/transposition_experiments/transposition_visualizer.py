@@ -5,7 +5,7 @@ from pathlib import Path
 from typing import Iterable
 
 import pandas as pd
-from transposition_experiments.transposition_experiment_models import (
+from transposition_experiments.models import (
     TranspositionExperimentMetadata,
     TranspositionExperimentSetConfig,
     TranspositionTestResult,
@@ -46,7 +46,9 @@ class TranspositionVisualizer:
         experiment_set = TranspositionVisualizer._get_config(
             config_path="./scripts/configs/transposition-experiment-config.json",
         )
-        results_root_path = Path("./scripts/outputs/transposition-experiment-results/")
+        results_root_path = Path(
+            "./scripts/outputs/transposition-experiment-results/test-results"
+        )
         experiment_names = TranspositionVisualizer._get_experiment_names(experiment_set)
         tallies = TranspositionVisualizer._get_formatted_table(
             results_root_path,
@@ -169,9 +171,9 @@ class TranspositionVisualizer:
         of the same experiment.
         """
         tally = _AccuracyTally(
-            key_method_name=metadata.key_method_name,
-            map_name=metadata.map_name,
-            state_perturb_size=metadata.state_perturb_size,
+            key_method_name=metadata.test_key.key_methods_name,
+            map_name=metadata.test_key.map_name,
+            state_perturb_size=metadata.test_key.perturb_size,
             true_positives=0,
             false_positives=0,
             false_negatives=0,

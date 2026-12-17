@@ -1,408 +1,136 @@
-import random
-from copy import deepcopy
-from itertools import product
 from multiprocessing import Lock
+from multiprocessing.pool import Pool, ThreadPool
 from multiprocessing.synchronize import Lock as LockType
 from pathlib import Path
-from time import sleep
-from typing import Literal
+from random import seed
 
-import requests
-from common.scene_utils import SceneUtils
 from common.task_pooler import TaskPooler
-from common.tree_runner import TreeRunner
-from flanker_ai.config_models import AiConfigComponent, SearchPolicyConfig
-from flanker_ai.search_states.common.ai_transposition_key_service import (
-    AiTranspositionKeyService,
-    CacheKey,
-)
-from flanker_core.gamestate import GameState
-from flanker_core.models import components
-from transposition_experiments.transposition_experiment_models import (
-    ApiTranspositionTestRequest,
-    ApiTranspositionTestResponse,
-    InputStatePair,
-    InputStatePairConfig,
-    TranspositionExperiment,
-    TranspositionExperimentMetadata,
+from transposition_experiments.ground_truth_trees import GroundTruthTrees
+from transposition_experiments.models import (
     TranspositionExperimentSetConfig,
-    TranspositionTestResult,
-    TranspositionTestRun,
 )
+from transposition_experiments.state_inputs import StateInputs
+from transposition_experiments.transposition_tests import TranspositionTests
 
 
 class TranspositionExperiments:
     @staticmethod
     def run_transposition_experiments() -> None:
+        seed(0)  # Keep a seed so all experiments are consistent
+
         experiment_set = TranspositionExperiments._get_config(
             config_path="./scripts/configs/transposition-experiment-config.json",
         )
         results_root_path = Path("./scripts/outputs/transposition-experiment-results/")
+        tree_results_file = results_root_path / "tree-results.jsonl"
+        states_root_path = results_root_path / "states"
+        test_results_folder = results_root_path / "test-results"
 
         # Configs parallel-safe logs
         log_file_path = results_root_path / "run_transposition_experiment.log"
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
-        # Safety check if there are other data still there. Should be a clean run.
-        TranspositionExperiments._raise_if_results_exists(results_root_path)
-
-        # Get all the input sequences once, to reuse across experiments.
-        input_pair_config = TranspositionExperiments._get_input_sequences(
-            experiment_set=experiment_set,
-            states_root_path=results_root_path / "states",
-        )
-
-        # Local experiment-set gets true parallelism,
-        # but cloud experiments gets multi-threadeds
+        # Local gets true parallelism, cloud experiments get threaded
         pool_method = "thread"
         if experiment_set.target == "local":
             pool_method = "process"
 
+        # Run the game-trees and tests in a pool, separately and saved to file
         with TaskPooler.get_pool(
             pool_method=pool_method,
             max_workers=experiment_set.max_workers,
             log_file_path=log_file_path,
             log_lock=log_lock,
         ) as pool:
-            input_sequences_by_name: dict[str, list[InputStatePair]] = {}
-            results = pool.imap_unordered(
-                TranspositionExperiments._get_input_state_pair,
-                input_pair_config,
+            TranspositionExperiments._run_trees(
+                experiment_set=experiment_set,
+                tree_results_file=tree_results_file,
+                states_root_path=states_root_path,
+                pool=pool,
             )
-            for name, input_pair in results:
-                input_sequences_by_name.setdefault(name, [])
-                input_sequences_by_name[name].append(input_pair)
 
-        # Init each experiment permutations
-        experiments = TranspositionExperiments._get_transposition_experiments(
-            experiment_set=experiment_set,
-            input_sequences_by_name=input_sequences_by_name,
-        )
-        TranspositionExperiments._init_experiment_metadata_files(
-            experiments=experiments,
-            results_root_path=results_root_path,
-        )
+            # Refuse to run tests over existing results
+            if test_results_folder.exists():
+                raise FileExistsError(f"{test_results_folder} already exists")
 
-        # Generate tests for all experiments.
-        transposition_tests = TranspositionExperiments._get_all_transposition_tests(
-            experiment_configs=experiments,
-        )
-        random.shuffle(transposition_tests)
-
-        # Run all the tests.
-        with TaskPooler.get_pool(
-            pool_method=pool_method,
-            max_workers=experiment_set.max_workers,
-            log_file_path=log_file_path,
-            log_lock=log_lock,
-        ) as pool:
-            results = pool.imap_unordered(
-                TranspositionExperiments._run_transposition_test,
-                transposition_tests,
+            TranspositionExperiments._run_transposition_tests(
+                experiment_set=experiment_set,
+                test_results_folder=test_results_folder,
+                tree_results_file=tree_results_file,
+                states_root_path=states_root_path,
+                pool=pool,
             )
-            for experiment_name, result in results:
-                TranspositionExperiments._record_transposition_test_result(
-                    experiment_name=experiment_name,
-                    result=result,
-                    results_root_path=results_root_path,
-                )
 
     @staticmethod
-    def _get_config(config_path: str) -> TranspositionExperimentSetConfig:
+    def _get_config(
+        config_path: str,
+    ) -> TranspositionExperimentSetConfig:
         with open(config_path, "r") as f:
             return TranspositionExperimentSetConfig.model_validate_json(f.read())
 
     @staticmethod
-    def _get_input_sequences(
+    def _run_trees(
         experiment_set: TranspositionExperimentSetConfig,
+        tree_results_file: Path,
         states_root_path: Path,
-    ) -> list[InputStatePairConfig]:
-        input_configs: list[InputStatePairConfig] = []
-        for map_name in experiment_set.maps:
-            base_states = TreeRunner.load_or_generate_random_states(
-                map_name=map_name,
-                states_path=states_root_path / "base-states",
-                n_states=experiment_set.target_n_tests,
-            )
-            for perturb_size in experiment_set.state_perturb_sizes:
-                perturbed_states_path = states_root_path / f"perturb-{perturb_size}"
-                states = TreeRunner.load_or_generate_perturbed_states(
-                    base_states=base_states,
-                    states_path=perturbed_states_path,
-                    perturb_size=perturb_size,
-                )
-                input_configs.extend(
-                    InputStatePairConfig(
-                        name=f"perturb-{perturb_size}-{map_name}",
-                        state_a=base_state,
-                        state_b=states[state_name],
-                        ai_config=experiment_set.game_tree_method,
-                        target=experiment_set.target,
-                    )
-                    for state_name, base_state in base_states.items()
-                )
-        return input_configs
+        pool: Pool | ThreadPool,
+    ) -> None:
 
-    # TODO: the trees should be generated per state, not per a pair of states.
-    # This way it can reuse the TreeRunner. The pairing should be done later.
-    @staticmethod
-    def _get_input_state_pair(
-        config: InputStatePairConfig,
-    ) -> tuple[str, InputStatePair]:
-        TaskPooler.log_message(f"Running trees for {config.name}")
-        # Copied, as a base state is shared across state populating methods.
-        state_a = deepcopy(config.state_a)
-        state_b = deepcopy(config.state_b)
-        TranspositionExperiments._add_ai_configs(state_a, config.ai_config)
-        TranspositionExperiments._add_ai_configs(state_b, config.ai_config)
-
-        # NOTE: tree name and state name isn't important here, but is needed to
-        # satisfy the TreeRunner and the API call. Technically the API should
-        # only require the state.
-        tree_a_value: float = TranspositionExperiments._get_tree_payoff_value(
-            tree_task=TreeRunner.TreeTask(
-                tree_name="transposition",
-                state_name=f"{config.name}-a",
-                gs=state_a,
-            ),
-            target=config.target,
-        )
-        tree_b_value: float = TranspositionExperiments._get_tree_payoff_value(
-            tree_task=TreeRunner.TreeTask(
-                tree_name="transposition",
-                state_name=f"{config.name}-b",
-                gs=state_b,
-            ),
-            target=config.target,
+        # Get all the states to run the tree payoffs
+        TaskPooler.log_message("Generating states if needed...")
+        state_inputs = StateInputs.load_or_generate_states(
+            experiment_set=experiment_set,
+            states_root_path=states_root_path,
         )
 
-        TaskPooler.log_message(f"  Input pair {config.name} done...")
-
-        return config.name, InputStatePair(
-            state_a=config.state_a,
-            state_b=config.state_b,
-            tree_a_payoff=tree_a_value,
-            tree_b_payoff=tree_b_value,
+        # Run all trees in parallel, ahead of the transposition key tests
+        TaskPooler.log_message("Running trees if needed...")
+        tree_tasks = GroundTruthTrees.get_needed_tree_tasks(
+            experiment_set=experiment_set,
+            states=state_inputs,
+            tree_results_file=tree_results_file,
         )
+        test_results = pool.imap_unordered(
+            GroundTruthTrees.run_tree_task,
+            tree_tasks,
+        )
+        for test_result in test_results:
+            with tree_results_file.open("a") as results_file:
+                results_file.write(test_result.model_dump_json())
+                results_file.write("\n")
 
     @staticmethod
-    def _get_transposition_experiments(
+    def _run_transposition_tests(
         experiment_set: TranspositionExperimentSetConfig,
-        input_sequences_by_name: dict[str, list[InputStatePair]],
-    ) -> list[TranspositionExperiment]:
-        """
-        Returns all permutations of experiments given the experiment set config.
-        """
-        return [  # Oh jeez, this is so disgusting. I should clean this up.
-            TranspositionExperiment(
-                state_sequence=input_sequences_by_name[
-                    f"perturb-{perturb_size}-{map_name}"
-                ],
-                key_methods=key_methods,
-                target=experiment_set.target,
-                metadata=TranspositionExperimentMetadata(
-                    name=f"{key_methods_name}-perturb-{perturb_size}-{map_name}",
-                    state_perturb_size=perturb_size,
-                    key_method_name=key_methods_name,
-                    key_methods=key_methods,
-                    map_name=map_name,
-                    n_tests=0,
-                    target_n_tests=experiment_set.target_n_tests,
-                ),
-            )
-            for (
-                perturb_size,
-                (key_methods_name, key_methods),
-                map_name,
-            ) in product(
-                experiment_set.state_perturb_sizes,
-                experiment_set.transposition_key_methods.items(),
-                experiment_set.maps,
-            )
-        ]
-
-    @staticmethod
-    def _raise_if_results_exists(
-        results_root_path: Path,
+        test_results_folder: Path,
+        tree_results_file: Path,
+        states_root_path: Path,
+        pool: Pool | ThreadPool,
     ) -> None:
-        result_files = [
-            file
-            for pattern in ("*.jsonl", "*.json")
-            for file in results_root_path.glob(pattern)
-        ]
-        if result_files:
-            raise FileExistsError(
-                f"Results folder not empty: {', '.join(file.stem for file in result_files)}"
+
+        TaskPooler.log_message("Running transposition tests...")
+
+        metadatas = TranspositionTests.get_metadatas(experiment_set)
+        for metadata in metadatas:
+            TranspositionTests.write_metadata(metadata, test_results_folder)
+        tree_results = GroundTruthTrees.get_tree_results(tree_results_file)
+        state_inputs = StateInputs.load_or_generate_states(
+            experiment_set=experiment_set,
+            states_root_path=states_root_path,
+        )
+        transposition_tests = TranspositionTests.get_all_transposition_tests(
+            experiment_set=experiment_set,
+            states=state_inputs,
+            tree_results=tree_results,
+        )
+        test_results = pool.imap_unordered(
+            TranspositionTests.run_transposition_test,
+            transposition_tests,
+        )
+        for test_key, test_result in test_results:
+            TranspositionTests.record_transposition_test_result(
+                test_key=test_key,
+                result=test_result,
+                results_root_path=test_results_folder,
             )
-        results_root_path.mkdir(parents=True, exist_ok=True)
-
-    @staticmethod
-    def _init_experiment_metadata_files(
-        experiments: list[TranspositionExperiment],
-        results_root_path: Path,
-    ) -> None:
-        for experiment in experiments:
-            file_path = results_root_path / f"{experiment.metadata.name}-metadata.json"
-            file_path.parent.mkdir(parents=True, exist_ok=True)
-            if file_path.is_file():
-                return
-            with file_path.open("w") as metadata_file:
-                metadata_file.write(experiment.metadata.model_dump_json(indent=2))
-
-    @staticmethod
-    def _get_all_transposition_tests(
-        experiment_configs: list[TranspositionExperiment],
-    ) -> list[TranspositionTestRun]:
-        return [
-            TranspositionTestRun(
-                experiment_name=experiment_config.metadata.name,
-                state_a=input_state_pair.state_a,
-                state_b=input_state_pair.state_b,
-                tree_a_payoff=input_state_pair.tree_a_payoff,
-                tree_b_payoff=input_state_pair.tree_b_payoff,
-                key_methods=experiment_config.key_methods,
-                target=experiment_config.target,
-            )
-            for experiment_config in experiment_configs
-            for input_state_pair in experiment_config.state_sequence
-        ]
-
-    @staticmethod
-    def _run_transposition_test(
-        test_run_config: TranspositionTestRun,
-    ) -> tuple[str, TranspositionTestResult]:
-        TaskPooler.log_message(
-            f"Running transposition test {test_run_config.experiment_name}"
-        )
-
-        match test_run_config.target:
-            case "local":
-                key_a: CacheKey = AiTranspositionKeyService.get_key(
-                    gs=test_run_config.state_a,
-                    transposition_schemes=test_run_config.key_methods,
-                )
-                key_b: CacheKey = AiTranspositionKeyService.get_key(
-                    gs=test_run_config.state_b,
-                    transposition_schemes=test_run_config.key_methods,
-                )
-                key_is_same = key_a == key_b
-                test_result = TranspositionTestResult(
-                    key_is_same=key_is_same,
-                    tree_a_payoff=test_run_config.tree_a_payoff,
-                    tree_b_payoff=test_run_config.tree_b_payoff,
-                )
-            case target_url:
-                test_request = ApiTranspositionTestRequest(
-                    state_a=SceneUtils.serialize_state(test_run_config.state_a),
-                    state_b=SceneUtils.serialize_state(test_run_config.state_b),
-                    key_methods=test_run_config.key_methods,
-                )
-                response: requests.Response | None = None
-                delay_seconds = 30
-                while True:  # Keep retrying requests if it fails
-                    try:
-                        response = requests.post(
-                            f"{target_url}/api/rpc/experiment/get-transposition-test",
-                            json=test_request.model_dump(),
-                        )
-                        response.raise_for_status()
-                        break
-                    except requests.RequestException as e:
-                        TaskPooler.log_message(f"Request had error {e}")
-                        TaskPooler.log_message(
-                            f"Rerunning {test_run_config.experiment_name} "
-                            f"in {delay_seconds} seconds",
-                        )
-                        sleep(delay_seconds)
-                        delay_seconds *= 2
-                api_result = ApiTranspositionTestResponse.model_validate_json(
-                    response.text
-                )
-                test_result = TranspositionTestResult(
-                    key_is_same=api_result.key_is_same,
-                    tree_a_payoff=test_run_config.tree_a_payoff,
-                    tree_b_payoff=test_run_config.tree_b_payoff,
-                )
-
-        TaskPooler.log_message(
-            f"    {test_run_config.experiment_name} done, recording..."
-        )
-        return test_run_config.experiment_name, test_result
-
-    @staticmethod
-    def _get_tree_payoff_value(
-        tree_task: TreeRunner.TreeTask,
-        target: Literal["local"] | str,
-    ) -> float:
-        match target:
-            case "local":
-                result = TreeRunner.run_tree_task(tree_task=tree_task)
-            case _:
-                result = TreeRunner.run_tree_task_api_call(
-                    tree_task=tree_task,
-                    target_url=target,
-                    logging_callback=TaskPooler.log_message,
-                )
-        TaskPooler.log_message(f"Tree {tree_task.state_name} done!")
-        return result.payoff_value
-
-    @staticmethod
-    def _add_ai_configs(
-        gs: GameState,
-        ai_config: SearchPolicyConfig,
-    ) -> None:
-        gs.add_entity(
-            AiConfigComponent(
-                faction=components.InitiativeState.Faction.BLUE,
-                config=ai_config,
-            ),
-        )
-        gs.add_entity(
-            AiConfigComponent(
-                faction=components.InitiativeState.Faction.RED,
-                config=ai_config,
-            ),
-        )
-
-    @staticmethod
-    def _get_metadata(
-        experiment_name: str,
-        results_root_path: Path,
-    ) -> TranspositionExperimentMetadata:
-        file_path = results_root_path / f"{experiment_name}-metadata.json"
-        if not file_path.is_file():
-            raise FileNotFoundError(
-                f"Metadata file for {experiment_name} does not exist"
-            )
-
-        file_data = file_path.read_text()
-        if not file_data:
-            raise ValueError(f"{file_path} file is empty")
-        return TranspositionExperimentMetadata.model_validate_json(file_data)
-
-    @staticmethod
-    def _record_transposition_test_result(
-        experiment_name: str,
-        result: TranspositionTestResult,
-        results_root_path: Path,
-    ) -> None:
-        metadata = TranspositionExperiments._get_metadata(
-            experiment_name,
-            results_root_path,
-        )
-        if metadata.n_tests >= metadata.target_n_tests:
-            return
-        metadata.n_tests += 1
-
-        metadata_path = results_root_path / f"{experiment_name}-metadata.json"
-        if not metadata_path.is_file():
-            raise FileNotFoundError(
-                f"Metadata file for {experiment_name} does not exist"
-            )
-        metadata_path.write_text(metadata.model_dump_json(indent=2))
-
-        result_path = results_root_path / f"{experiment_name}.jsonl"
-        with result_path.open("a") as results_file:
-            results_file.write(result.model_dump_json())
-            results_file.write("\n")
