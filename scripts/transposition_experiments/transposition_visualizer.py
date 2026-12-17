@@ -46,7 +46,9 @@ class TranspositionVisualizer:
         experiment_set = TranspositionVisualizer._get_config(
             config_path="./scripts/configs/transposition-experiment-config.json",
         )
-        results_root_path = Path("./scripts/outputs/transposition-experiment-results/")
+        results_root_path = Path(
+            "./scripts/outputs/transposition-experiment-results/test-results"
+        )
         experiment_names = TranspositionVisualizer._get_experiment_names(experiment_set)
         tallies = TranspositionVisualizer._get_formatted_table(
             results_root_path,

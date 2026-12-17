@@ -65,10 +65,11 @@ class TranspositionExperiments:
 
         # Run all the transposition tree tests
         TaskPooler.log_message("Running transposition tests...")
+        test_results_folder = results_root_path / "test-results"
 
         metadatas = TranspositionTests.get_metadatas(experiment_set)
         for metadata in metadatas:
-            TranspositionTests.write_metadata(metadata, results_root_path)
+            TranspositionTests.write_metadata(metadata, test_results_folder)
 
         tree_results = GroundTruthTrees.get_tree_results(tree_results_file)
         transposition_tests = TranspositionTests.get_all_transposition_tests(
@@ -90,7 +91,7 @@ class TranspositionExperiments:
                 TranspositionTests.record_transposition_test_result(
                     test_key=test_key,
                     result=test_result,
-                    results_root_path=results_root_path,
+                    results_root_path=test_results_folder,
                 )
 
     @staticmethod
