@@ -49,6 +49,11 @@ class TranspositionExperiments:
                 states_root_path=states_root_path,
                 pool=pool,
             )
+
+            # Refuse to run tests over existing results
+            if test_results_folder.exists():
+                raise FileExistsError(f"{test_results_folder} already exists")
+
             TranspositionExperiments._run_transposition_tests(
                 experiment_set=experiment_set,
                 test_results_folder=test_results_folder,
