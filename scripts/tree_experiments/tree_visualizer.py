@@ -5,6 +5,7 @@ from typing import Iterable
 import numpy as np
 from tree_experiments.models import (
     GameTreeResult,
+    StateKey,
     TreeExperimentSetConfig,
 )
 
@@ -30,42 +31,38 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
 
-        # TODO: refactor the dict[str, ...] entries
-        # Remove the magic strings.
-
-        # Get the ground truth
-        ground_truth_results = {
-            state_name: result
-            for state_name, result in TreeVisualizer._get_tree_test_results(
+        # Get tree results of all tree methods and compare against ground truth
+        ground_truth_results = list(
+            TreeVisualizer._get_tree_test_results(
                 tree_method_name=experiment_set.ground_truth_method,
                 results_root_path=results_root_path,
             )
-        }
-
-        # Get tree results of all tree methods and compare against ground truth
+        )
         for tree_method_name in experiment_set.tree_methods:
-            tree_results = {
-                state_name: result
-                for state_name, result in TreeVisualizer._get_tree_test_results(
+            tree_results = list(
+                TreeVisualizer._get_tree_test_results(
                     tree_method_name=tree_method_name,
                     results_root_path=results_root_path,
                 )
-            }
+            )
             if not tree_results:
                 print(f"{tree_method_name}: no results")
                 print()
                 continue
 
+            # Print basic statistic aggregates
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
-                tree_results=list(tree_results.values()),
-            )
-            accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
-                testing_tree_results=tree_results,
-                ground_truth_results=ground_truth_results,
+                tree_results=tree_results,
             )
             print(f"{tree_method_name}")
             print(f"average runtime = {aggregated_results.average_runtime} seconds, ")
             print(f"average tree size = {aggregated_results.average_tree_size} nodes")
+
+            # Print the comparison against ground truth
+            accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
+                testing_tree_results=tree_results,
+                ground_truth_results=ground_truth_results,
+            )
             print(
                 f"optimal action accuracy = {accuracy_results.hits} hits, "
                 f"{accuracy_results.misses} misses"
@@ -83,13 +80,13 @@ class TreeVisualizer:
     def _get_tree_test_results(
         tree_method_name: str,
         results_root_path: Path,
-    ) -> Iterable[tuple[str, GameTreeResult]]:
+    ) -> Iterable[GameTreeResult]:
         result_path = results_root_path / f"{tree_method_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
                     result = GameTreeResult.model_validate_json(line)
-                    yield str(result.tree_key.state_key), result
+                    yield result
 
     @staticmethod
     def _get_aggregated_tree_results(
@@ -110,20 +107,37 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_optimal_action_accuracy(
-        testing_tree_results: dict[str, GameTreeResult],
-        ground_truth_results: dict[str, GameTreeResult],
+        testing_tree_results: list[GameTreeResult],
+        ground_truth_results: list[GameTreeResult],
     ) -> _AccuracyTreeResults:
-        if testing_tree_results.keys() != ground_truth_results.keys():
+        """
+        Compares the optimal actions of the testing tree results against
+        their ground truth tree results with the same state key.
+        """
+
+        # TODO: clean this up? Pair it up cleanly? Zips? Make that pairing
+        # cleaner and more explicit.
+
+        ground_truths_by_state_key: dict[StateKey, GameTreeResult] = {
+            result.tree_key.state_key: result for result in ground_truth_results
+        }
+
+        testing_tree_state_keys: set[StateKey] = {
+            result.tree_key.state_key for result in testing_tree_results
+        }
+
+        if ground_truths_by_state_key.keys() != testing_tree_state_keys:
             raise ValueError(
                 "Testing and ground truth results must contain the same states."
             )
 
         accuracy = _AccuracyTreeResults(hits=0, misses=0)
-        for state_name, testing_result in testing_tree_results.items():
-            if (
-                testing_result.tree_result.action
-                == ground_truth_results[state_name].tree_result.action
-            ):
+        for testing_result in testing_tree_results:
+            testing_tree_action = testing_result.tree_result.action
+            ground_truth_action = ground_truths_by_state_key[
+                testing_result.tree_key.state_key
+            ].tree_result.action
+            if testing_tree_action == ground_truth_action:
                 accuracy.hits += 1
             else:
                 accuracy.misses += 1

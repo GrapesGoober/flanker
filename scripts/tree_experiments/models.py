@@ -20,6 +20,10 @@ class TreeExperimentSetConfig(BaseModel):
 
 @dataclass(frozen=True)
 class StateKey:
+    """
+    A unique identifier of a state input for a game tree.
+    """
+
     map_name: str
     index: int
 
@@ -29,6 +33,10 @@ class StateKey:
 
 @dataclass(frozen=True)
 class TreeTaskKey:
+    """
+    A unique identifier of a game tree.
+    """
+
     tree_method_name: str
     state_key: StateKey
 
