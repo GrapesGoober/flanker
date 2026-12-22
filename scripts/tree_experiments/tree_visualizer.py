@@ -30,25 +30,29 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
 
+        # TODO: refactor the dict[str, ...] entries
+        # Remove the magic strings.
+
         # Get the ground truth
         ground_truth_results = {
             state_name: result
             for state_name, result in TreeVisualizer._get_tree_test_results(
-                tree_name=experiment_set.ground_truth_method,
+                tree_method_name=experiment_set.ground_truth_method,
                 results_root_path=results_root_path,
             )
         }
 
-        for tree_name in experiment_set.tree_methods:
+        # Get tree results of all tree methods and compare against ground truth
+        for tree_method_name in experiment_set.tree_methods:
             tree_results = {
                 state_name: result
                 for state_name, result in TreeVisualizer._get_tree_test_results(
-                    tree_name=tree_name,
+                    tree_method_name=tree_method_name,
                     results_root_path=results_root_path,
                 )
             }
             if not tree_results:
-                print(f"{tree_name}: no results")
+                print(f"{tree_method_name}: no results")
                 print()
                 continue
 
@@ -59,7 +63,7 @@ class TreeVisualizer:
                 testing_tree_results=tree_results,
                 ground_truth_results=ground_truth_results,
             )
-            print(f"{tree_name}")
+            print(f"{tree_method_name}")
             print(f"average runtime = {aggregated_results.average_runtime} seconds, ")
             print(f"average tree size = {aggregated_results.average_tree_size} nodes")
             print(
@@ -77,15 +81,15 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_tree_test_results(
-        tree_name: str,
+        tree_method_name: str,
         results_root_path: Path,
     ) -> Iterable[tuple[str, GameTreeResult]]:
-        result_path = results_root_path / f"{tree_name}.jsonl"
+        result_path = results_root_path / f"{tree_method_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
                     result = GameTreeResult.model_validate_json(line)
-                    yield result.state_name, result
+                    yield str(result.tree_key.state_key), result
 
     @staticmethod
     def _get_aggregated_tree_results(

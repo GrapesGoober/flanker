@@ -4,17 +4,18 @@ from pathlib import Path
 from random import seed
 from typing import Iterable, Literal
 
-from common.scene_utils import SceneUtils
-from common.state_populator import StatePopulator
 from common.task_pooler import TaskPooler
 from common.tree_runner import TreeRunner
 from flanker_ai.config_models import SearchPolicyConfig
 from flanker_core.gamestate import GameState
 from tree_experiments.models import (
     GameTreeResult,
-    GameTreeRun,
+    GameTreeTask,
+    StateKey,
     TreeExperimentSetConfig,
+    TreeTaskKey,
 )
+from tree_experiments.state_inputs import StateInputs
 
 
 class TreeExperiments:
@@ -34,12 +35,9 @@ class TreeExperiments:
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
         TaskPooler.log_message("Loading states...")
-        state_inputs_path = results_root_path / "states"
-        map_gs = SceneUtils.get_game_state(scene_names=[experiment_set.map])
-        state_inputs = TreeExperiments._load_or_generate_random_states(
-            map_gs=map_gs,
-            states_path=state_inputs_path / experiment_set.map,
-            n_states=experiment_set.target_n_tests,
+        state_inputs = StateInputs.load_or_generate_random_states(
+            experiment_set=experiment_set,
+            states_root_folder=results_root_path / "states",
         )
         TaskPooler.log_message("States loaded, running trees...")
 
@@ -68,7 +66,9 @@ class TreeExperiments:
                 tree_tasks,
             )
             for result in results:
-                result_path = results_root_path / f"{result.tree_name}.jsonl"
+                result_path = (
+                    results_root_path / f"{result.tree_key.tree_method_name}.jsonl"
+                )
                 with result_path.open("a") as results_file:
                     results_file.write(result.model_dump_json())
                     results_file.write("\n")
@@ -76,69 +76,50 @@ class TreeExperiments:
         TaskPooler.log_message("Trees Done!")
 
     @staticmethod
-    def _load_or_generate_random_states(
-        map_gs: GameState,
-        states_path: Path,
-        n_states: int,
-    ) -> dict[str, GameState]:
-        """
-        Loads state from file if exists; otherwise populate a
-        new random one from the given map game state.
-        """
-        states_path.mkdir(parents=True, exist_ok=True)
-
-        state_inputs: dict[str, GameState] = {}
-        for i in range(n_states):
-            state_name = f"state-{i}"
-            state_file = states_path / f"{state_name}.json"
-
-            if state_file.exists():
-                gs = SceneUtils.deserialize_state(state_file.read_text())
-            else:
-                gs = StatePopulator.populate_state_from_map(map_gs)
-                state_file.write_text(SceneUtils.serialize_state(gs))
-
-            state_inputs[state_name] = gs
-
-        return state_inputs
-
-    @staticmethod
     def get_tree_tasks_if_not_exist(
-        state_inputs_by_name: dict[str, GameState],
-        tree_methods_by_tree_name: dict[str, SearchPolicyConfig],
+        state_inputs: dict[StateKey, GameState],
+        tree_methods: dict[str, SearchPolicyConfig],
         tree_results_root_path: Path,
         target: str | Literal["local"],
-    ) -> list[GameTreeRun]:
+    ) -> list[GameTreeTask]:
         """
         Get tree tasks for all state inputs and tree methods.
         Does not generate a task if the exact tree result already exists.
         """
-        existing_tasks: set[tuple[str, str]] = {
-            (result.tree_name, result.state_name)
-            for tree_name in tree_methods_by_tree_name
+
+        # Build a set of tree results that has already existed.
+        # The tree results are identifiable by its TreeTaskKey
+        existing_tasks: set[TreeTaskKey] = {
+            result.tree_key
+            for tree_method_name in tree_methods.keys()
             for result in TreeExperiments._load_tree_results(
-                tree_results_root_path / f"{tree_name}.jsonl"
+                tree_results_root_path / f"{tree_method_name}.jsonl"
             )
         }
+
+        # Generate a new tree task of
         return [
-            GameTreeRun(
-                tree_name=tree_name,
-                state_name=state_name,
+            GameTreeTask(
+                tree_key=tree_key,
                 gs=TreeRunner.add_ai_configs(state, tree_method),
                 target=target,
             )
-            for tree_name, tree_method in tree_methods_by_tree_name.items()
-            for state_name, state in state_inputs_by_name.items()
-            if (tree_name, state_name) not in existing_tasks
+            for tree_method_name, tree_method in tree_methods.items()
+            for state_key, state in state_inputs.items()
+            if (
+                tree_key := TreeTaskKey(
+                    tree_method_name=tree_method_name,
+                    state_key=state_key,
+                )
+            )
+            not in existing_tasks
         ]
 
     @staticmethod
     def _get_game_tree_result(
-        tree_run: GameTreeRun,
+        tree_run: GameTreeTask,
     ) -> GameTreeResult:
-        TaskPooler.log_message(
-            f"Running {tree_run.tree_name} " f"for {tree_run.state_name}..."
-        )
+        TaskPooler.log_message(f"Running {tree_run.tree_key}...")
         match tree_run.target:
             case "local":
                 result = TreeRunner.run_tree_task(gs=tree_run.gs)
@@ -150,8 +131,7 @@ class TreeExperiments:
                 ) -> None:
                     TaskPooler.log_message(f"Tree task request had error {e}")
                     TaskPooler.log_message(
-                        f"Rerunning {tree_run.tree_name}, {tree_run.state_name}"
-                        f"in {delay_seconds} seconds..."
+                        f"Rerunning {tree_run.tree_key} in {delay_seconds} seconds..."
                     )
 
                 result = TreeRunner.run_tree_task_api_call(
@@ -160,12 +140,9 @@ class TreeExperiments:
                     on_error_callback=_log_error,
                 )
 
-        TaskPooler.log_message(
-            f"Finished {tree_run.tree_name} for {tree_run.state_name}...",
-        )
+        TaskPooler.log_message(f"Finished {tree_run.tree_key}...")
         return GameTreeResult(
-            tree_name=tree_run.tree_name,
-            state_name=tree_run.state_name,
+            tree_key=tree_run.tree_key,
             tree_result=result,
         )
 
