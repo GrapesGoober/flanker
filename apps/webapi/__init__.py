@@ -22,7 +22,7 @@ app.add_middleware(
 @app.exception_handler(ValueError)
 @app.exception_handler(ValidationError)
 async def value_error_handler(_: Request, exc: Exception) -> NoReturn:
-    raise HTTPException(status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc))
+    raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, detail=str(exc))
 
 
 app.include_router(scenes_router)
