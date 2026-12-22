@@ -114,30 +114,27 @@ class TreeVisualizer:
         Compares the optimal actions of the testing tree results against
         their ground truth tree results with the same state key.
         """
-
-        # TODO: clean this up? Pair it up cleanly? Zips? Make that pairing
-        # cleaner and more explicit.
-
-        ground_truths_by_state_key: dict[StateKey, GameTreeResult] = {
-            result.tree_key.state_key: result for result in ground_truth_results
-        }
-
-        testing_tree_state_keys: set[StateKey] = {
+        # Both lists must cover exactly the same state keys
+        testing_state_keys: set[StateKey] = {
             result.tree_key.state_key for result in testing_tree_results
         }
-
-        if ground_truths_by_state_key.keys() != testing_tree_state_keys:
+        ground_truth_state_keys: set[StateKey] = {
+            result.tree_key.state_key for result in ground_truth_results
+        }
+        if testing_state_keys != ground_truth_state_keys:
             raise ValueError(
                 "Testing and ground truth results must contain the same states."
             )
 
+        # Count how often the testing action matches the ground truth action
+        ground_truths_by_state_key: dict[StateKey, GameTreeResult] = {
+            result.tree_key.state_key: result for result in ground_truth_results
+        }
         accuracy = _AccuracyTreeResults(hits=0, misses=0)
         for testing_result in testing_tree_results:
-            testing_tree_action = testing_result.tree_result.action
-            ground_truth_action = ground_truths_by_state_key[
-                testing_result.tree_key.state_key
-            ].tree_result.action
-            if testing_tree_action == ground_truth_action:
+            # Compare the testing result against a ground truth of the same key
+            ground_truth = ground_truths_by_state_key[testing_result.tree_key.state_key]
+            if testing_result.tree_result.action == ground_truth.tree_result.action:
                 accuracy.hits += 1
             else:
                 accuracy.misses += 1
