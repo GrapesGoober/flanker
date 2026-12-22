@@ -28,23 +28,26 @@ class TreeExperiments:
             config_path="./scripts/configs/tree-experiment-config.json",
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
+        tree_root_folder = results_root_path / "tree-results"
+        tree_root_folder.mkdir(parents=True, exist_ok=True)
+        states_root_folder = results_root_path / "states"
+        log_file_path = results_root_path / "run_transposition_experiment.log"
 
         # Configs parallel-safe logs
-        log_file_path = results_root_path / "run_transposition_experiment.log"
         log_lock: LockType = Lock()
         TaskPooler.configure_logging(str(log_file_path), log_lock)
 
         TaskPooler.log_message("Loading states...")
         state_inputs = StateInputs.load_or_generate_random_states(
             experiment_set=experiment_set,
-            states_root_folder=results_root_path / "states",
+            states_root_folder=states_root_folder,
         )
         TaskPooler.log_message("States loaded, running trees...")
 
         tree_tasks = TreeExperiments.get_tree_tasks_if_not_exist(
-            state_inputs,
-            experiment_set.tree_methods,
-            results_root_path,
+            state_inputs=state_inputs,
+            tree_methods=experiment_set.tree_methods,
+            tree_root_folder=tree_root_folder,
             target=experiment_set.target,
         )
 
@@ -67,7 +70,7 @@ class TreeExperiments:
             )
             for result in results:
                 result_path = (
-                    results_root_path / f"{result.tree_key.tree_method_name}.jsonl"
+                    tree_root_folder / f"{result.tree_key.tree_method_name}.jsonl"
                 )
                 with result_path.open("a") as results_file:
                     results_file.write(result.model_dump_json())
@@ -79,7 +82,7 @@ class TreeExperiments:
     def get_tree_tasks_if_not_exist(
         state_inputs: dict[StateKey, GameState],
         tree_methods: dict[str, SearchPolicyConfig],
-        tree_results_root_path: Path,
+        tree_root_folder: Path,
         target: str | Literal["local"],
     ) -> list[GameTreeTask]:
         """
@@ -93,7 +96,7 @@ class TreeExperiments:
             result.tree_key
             for tree_method_name in tree_methods.keys()
             for result in TreeExperiments._load_tree_results(
-                tree_results_root_path / f"{tree_method_name}.jsonl"
+                tree_root_folder / f"{tree_method_name}.jsonl"
             )
         }
 

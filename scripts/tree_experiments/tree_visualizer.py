@@ -30,19 +30,20 @@ class TreeVisualizer:
             config_path="./scripts/configs/tree-experiment-config.json",
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
+        tree_root_folder = results_root_path / "tree-results"
 
         # Get tree results of all tree methods and compare against ground truth
         ground_truth_results = list(
             TreeVisualizer._get_tree_test_results(
                 tree_method_name=experiment_set.ground_truth_method,
-                results_root_path=results_root_path,
+                tree_results_root_folder=tree_root_folder,
             )
         )
         for tree_method_name in experiment_set.tree_methods:
             tree_results = list(
                 TreeVisualizer._get_tree_test_results(
                     tree_method_name=tree_method_name,
-                    results_root_path=results_root_path,
+                    tree_results_root_folder=tree_root_folder,
                 )
             )
             if not tree_results:
@@ -79,9 +80,9 @@ class TreeVisualizer:
     @staticmethod
     def _get_tree_test_results(
         tree_method_name: str,
-        results_root_path: Path,
+        tree_results_root_folder: Path,
     ) -> Iterable[GameTreeResult]:
-        result_path = results_root_path / f"{tree_method_name}.jsonl"
+        result_path = tree_results_root_folder / f"{tree_method_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
