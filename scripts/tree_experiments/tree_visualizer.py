@@ -57,10 +57,10 @@ class TreeVisualizer:
             )
             print(f"{tree_method_name}")
             print(
-                f"average runtime = {aggregated_results.average_runtime:2f} seconds, "
+                f"average runtime = {aggregated_results.average_runtime:.2f} seconds, "
             )
             print(
-                f"average tree size = {aggregated_results.average_tree_size:2f} nodes"
+                f"average tree size = {aggregated_results.average_tree_size:.2f} nodes"
             )
 
             # Print the comparison against ground truth
