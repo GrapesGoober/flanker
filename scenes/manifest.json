@@ -8,6 +8,7 @@
     "blue-grid-75-r50-expectimax": "scenes/experiments/blue-agents/grid-75-r50-expectimax.json",
     "blue-grid-75-r1-expectimax": "scenes/experiments/blue-agents/grid-75-r1-expectimax.json",
     "blue-grid-75-r0-expectimax": "scenes/experiments/blue-agents/grid-75-r0-expectimax.json",
+    "blue-grid-75-los-expectimax": "scenes/experiments/blue-agents/grid-75-los-expectimax.json",
     "blue-grid-75-r1": "scenes/experiments/blue-agents/grid-75-r1.json",
     "blue-grid-75-r0": "scenes/experiments/blue-agents/grid-75-r0.json",
     "blue-grid-75-aspect": "scenes/experiments/blue-agents/grid-75-aspect.json",
