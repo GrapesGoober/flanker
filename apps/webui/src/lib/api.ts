@@ -1,8 +1,9 @@
 import createClient from 'openapi-fetch';
+import { env } from '$env/dynamic/public';
 import type { components, paths } from './api-schema';
 
 const client = createClient<paths>({
-	baseUrl: import.meta.env.VITE_WEBAPI_URL
+	baseUrl: env.PUBLIC_WEBAPI_URL
 });
 
 export type SceneManifest = components['schemas']['SceneManifestResponse'];
