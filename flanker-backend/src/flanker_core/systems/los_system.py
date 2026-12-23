@@ -108,7 +108,8 @@ class LosSystem:
 
         # Use cache if exists
         cache = LosSystem._get_los_cache(gs)
-        if cached_los := cache.has_los_between_points.get((spotter_pos, target_pos)):
+        cached_los = cache.has_los_between_points.get((spotter_pos, target_pos))
+        if cached_los is not None:
             return cached_los
 
         # Find all intersections towards the target point

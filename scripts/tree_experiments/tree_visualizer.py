@@ -5,6 +5,7 @@ from typing import Iterable
 import numpy as np
 from tree_experiments.models import (
     GameTreeResult,
+    StateKey,
     TreeExperimentSetConfig,
 )
 
@@ -29,39 +30,44 @@ class TreeVisualizer:
             config_path="./scripts/configs/tree-experiment-config.json",
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
+        tree_root_folder = results_root_path / "tree-results"
 
-        # Get the ground truth
-        ground_truth_results = {
-            state_name: result
-            for state_name, result in TreeVisualizer._get_tree_test_results(
-                tree_name=experiment_set.ground_truth_method,
-                results_root_path=results_root_path,
+        # Get tree results of all tree methods and compare against ground truth
+        ground_truth_results = list(
+            TreeVisualizer._get_tree_test_results(
+                tree_method_name=experiment_set.ground_truth_method,
+                tree_results_root_folder=tree_root_folder,
             )
-        }
-
-        for tree_name in experiment_set.tree_methods:
-            tree_results = {
-                state_name: result
-                for state_name, result in TreeVisualizer._get_tree_test_results(
-                    tree_name=tree_name,
-                    results_root_path=results_root_path,
+        )
+        for tree_method_name in experiment_set.tree_methods:
+            tree_results = list(
+                TreeVisualizer._get_tree_test_results(
+                    tree_method_name=tree_method_name,
+                    tree_results_root_folder=tree_root_folder,
                 )
-            }
+            )
             if not tree_results:
-                print(f"{tree_name}: no results")
+                print(f"{tree_method_name}: no results")
                 print()
                 continue
 
+            # Print basic statistic aggregates
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
-                tree_results=list(tree_results.values()),
+                tree_results=tree_results,
             )
+            print(f"{tree_method_name}")
+            print(
+                f"average runtime = {aggregated_results.average_runtime:.2f} seconds, "
+            )
+            print(
+                f"average tree size = {aggregated_results.average_tree_size:.2f} nodes"
+            )
+
+            # Print the comparison against ground truth
             accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
                 testing_tree_results=tree_results,
                 ground_truth_results=ground_truth_results,
             )
-            print(f"{tree_name}")
-            print(f"average runtime = {aggregated_results.average_runtime} seconds, ")
-            print(f"average tree size = {aggregated_results.average_tree_size} nodes")
             print(
                 f"optimal action accuracy = {accuracy_results.hits} hits, "
                 f"{accuracy_results.misses} misses"
@@ -77,15 +83,15 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_tree_test_results(
-        tree_name: str,
-        results_root_path: Path,
-    ) -> Iterable[tuple[str, GameTreeResult]]:
-        result_path = results_root_path / f"{tree_name}.jsonl"
+        tree_method_name: str,
+        tree_results_root_folder: Path,
+    ) -> Iterable[GameTreeResult]:
+        result_path = tree_results_root_folder / f"{tree_method_name}.jsonl"
         with result_path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
                     result = GameTreeResult.model_validate_json(line)
-                    yield result.state_name, result
+                    yield result
 
     @staticmethod
     def _get_aggregated_tree_results(
@@ -106,20 +112,34 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_optimal_action_accuracy(
-        testing_tree_results: dict[str, GameTreeResult],
-        ground_truth_results: dict[str, GameTreeResult],
+        testing_tree_results: list[GameTreeResult],
+        ground_truth_results: list[GameTreeResult],
     ) -> _AccuracyTreeResults:
-        if testing_tree_results.keys() != ground_truth_results.keys():
+        """
+        Compares the optimal actions of the testing tree results against
+        their ground truth tree results with the same state key.
+        """
+        # Both lists must cover exactly the same state keys
+        testing_state_keys: set[StateKey] = {
+            result.tree_key.state_key for result in testing_tree_results
+        }
+        ground_truth_state_keys: set[StateKey] = {
+            result.tree_key.state_key for result in ground_truth_results
+        }
+        if testing_state_keys != ground_truth_state_keys:
             raise ValueError(
                 "Testing and ground truth results must contain the same states."
             )
 
+        # Count how often the testing action matches the ground truth action
+        ground_truths_by_state_key: dict[StateKey, GameTreeResult] = {
+            result.tree_key.state_key: result for result in ground_truth_results
+        }
         accuracy = _AccuracyTreeResults(hits=0, misses=0)
-        for state_name, testing_result in testing_tree_results.items():
-            if (
-                testing_result.tree_result.action
-                == ground_truth_results[state_name].tree_result.action
-            ):
+        for testing_result in testing_tree_results:
+            # Compare the testing result against a ground truth of the same key
+            ground_truth = ground_truths_by_state_key[testing_result.tree_key.state_key]
+            if testing_result.tree_result.action == ground_truth.tree_result.action:
                 accuracy.hits += 1
             else:
                 accuracy.misses += 1
