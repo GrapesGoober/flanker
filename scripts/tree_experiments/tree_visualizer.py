@@ -3,6 +3,8 @@ from pathlib import Path
 from typing import Iterable
 
 import numpy as np
+import pandas as pd
+from plotnine import aes, geom_boxplot, ggplot, labs, theme_minimal
 from tree_experiments.models import (
     GameTreeResult,
     StateKey,
@@ -31,6 +33,7 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
+        box_plot_path = Path("./scripts/outputs/search-sizes-box-plot.png")
 
         # Get tree results of all tree methods and compare against ground truth
         ground_truth_results = list(
@@ -39,6 +42,7 @@ class TreeVisualizer:
                 tree_results_root_folder=tree_root_folder,
             )
         )
+        all_tree_results: list[GameTreeResult] = []
         for tree_method_name in experiment_set.tree_methods:
             tree_results = list(
                 TreeVisualizer._get_tree_test_results(
@@ -50,6 +54,7 @@ class TreeVisualizer:
                 print(f"{tree_method_name}: no results")
                 print()
                 continue
+            all_tree_results.extend(tree_results)
 
             # Print basic statistic aggregates
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
@@ -73,6 +78,9 @@ class TreeVisualizer:
                 f"{accuracy_results.misses} misses"
             )
             print()
+
+        box_plot = TreeVisualizer._get_search_size_box_plots(all_tree_results)
+        box_plot.save(box_plot_path, dpi=150, verbose=False)
 
     @staticmethod
     def _get_config(
@@ -144,3 +152,39 @@ class TreeVisualizer:
             else:
                 accuracy.misses += 1
         return accuracy
+
+    @staticmethod
+    def _get_search_sizes_per_tree(
+        tree_results: list[GameTreeResult],
+    ) -> dict[str, list[int]]:
+        """
+        Returns the search sizes (in nodes) of each tree method name.
+        """
+        search_sizes_per_tree: dict[str, list[int]] = {}
+        for result in tree_results:
+            tree_method_name = result.tree_key.tree_method_name
+            search_sizes = search_sizes_per_tree.setdefault(tree_method_name, [])
+            search_sizes.append(result.tree_result.tree_size_nodes)
+        return search_sizes_per_tree
+
+    @staticmethod
+    def _get_search_size_box_plots(
+        tree_results: list[GameTreeResult],
+    ) -> ggplot:
+        """
+        Returns a box plot of the search sizes (in nodes), one box per tree method.
+        """
+        search_sizes_per_tree = TreeVisualizer._get_search_sizes_per_tree(tree_results)
+        data = pd.DataFrame(
+            [
+                {"tree_method": tree_method_name, "search_size": search_size}
+                for tree_method_name, search_sizes in search_sizes_per_tree.items()
+                for search_size in search_sizes
+            ]
+        )
+        return (
+            ggplot(data, aes(x="tree_method", y="search_size"))
+            + geom_boxplot(fill="#2a78d6", alpha=0.35, color="#3a3a3a")
+            + labs(x="Tree method", y="Search size (nodes)")
+            + theme_minimal()
+        )
