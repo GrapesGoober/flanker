@@ -12,6 +12,7 @@ from plotnine import (
     geom_boxplot,
     ggplot,
     labs,
+    scale_x_discrete,
     scale_y_log10,
     theme,
     theme_minimal,
@@ -37,7 +38,7 @@ class _AccuracyTreeResults:
 
 class TreeVisualizer:
     @staticmethod
-    def print_tree_metrics() -> None:
+    def generate_tree_metrics() -> None:
 
         experiment_set = TreeVisualizer._get_config(
             config_path="./scripts/configs/tree-experiment-config.json",
@@ -90,7 +91,15 @@ class TreeVisualizer:
             )
             print()
 
-        box_plot = TreeVisualizer._get_search_size_box_plots(all_tree_results)
+        # Draw the box plot, with ground truth at the top, sorted by name
+        ground_truth_method = experiment_set.ground_truth_method
+        tree_methods_listing_order = sorted(list(experiment_set.tree_methods))
+        tree_methods_listing_order.remove(ground_truth_method)
+        tree_methods_listing_order.insert(0, ground_truth_method)
+        box_plot = TreeVisualizer._get_search_size_box_plots(
+            tree_results=all_tree_results,
+            tree_methods_listing_order=tree_methods_listing_order,
+        )
         box_plot.save(box_plot_path, dpi=150, verbose=False)
 
     @staticmethod
@@ -181,9 +190,10 @@ class TreeVisualizer:
     @staticmethod
     def _get_search_size_box_plots(
         tree_results: list[GameTreeResult],
+        tree_methods_listing_order: list[str],
     ) -> ggplot:
         """
-        Returns a box plot of the search sizes (in nodes), one box per tree method.
+        Returns box plots of search sizes for each tree method in the given order.
         """
         search_sizes_per_tree = TreeVisualizer._get_search_sizes_per_tree(tree_results)
         data = pd.DataFrame(
@@ -196,6 +206,8 @@ class TreeVisualizer:
         return (
             ggplot(data, aes(x="tree_method", y="search_size"))
             + geom_boxplot(fill="#2a78d6", alpha=0.35, color="#3a3a3a")
+            # coord_flip draws the first category at the bottom, so reverse it
+            + scale_x_discrete(limits=list(reversed(tree_methods_listing_order)))
             + scale_y_log10()
             + coord_flip()
             + labs(y="Tree size (number of nodes)")
