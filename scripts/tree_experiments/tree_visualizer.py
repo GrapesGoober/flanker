@@ -33,7 +33,7 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
-        box_plot_path = Path("./scripts/outputs/search-sizes-box-plot.png")
+        box_plot_path = results_root_path / "search-sizes-box-plot.png"
 
         # Get tree results of all tree methods and compare against ground truth
         ground_truth_results = list(
