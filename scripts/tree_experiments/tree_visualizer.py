@@ -6,10 +6,14 @@ import numpy as np
 import pandas as pd
 from plotnine import (
     aes,
+    coord_flip,
+    element_blank,
+    element_text,
     geom_boxplot,
     ggplot,
     labs,
     scale_y_log10,
+    theme,
     theme_minimal,
 )
 from tree_experiments.models import (
@@ -193,6 +197,14 @@ class TreeVisualizer:
             ggplot(data, aes(x="tree_method", y="search_size"))
             + geom_boxplot(fill="#2a78d6", alpha=0.35, color="#3a3a3a")
             + scale_y_log10()
-            + labs(x="Tree method", y="Search size (nodes, log scale)")
-            + theme_minimal()
+            + coord_flip()
+            + labs(y="Tree size (number of nodes)")
+            + theme_minimal(base_size=20)
+            + theme(
+                figure_size=(10, 3),
+                axis_title_y=element_blank(),
+                axis_title_x=element_text(size=16),
+                panel_grid_minor=element_blank(),
+                panel_grid_major_y=element_blank(),
+            )
         )
