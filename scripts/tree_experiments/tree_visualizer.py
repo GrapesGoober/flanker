@@ -47,6 +47,22 @@ class TreeVisualizer:
         tree_root_folder = results_root_path / "tree-results"
         box_plot_path = results_root_path / "search-sizes-box-plot.png"
 
+        TreeVisualizer._print_tree_metrics(
+            experiment_set=experiment_set,
+            tree_root_folder=tree_root_folder,
+        )
+        TreeVisualizer._plot_tree_metrics(
+            experiment_set=experiment_set,
+            tree_root_folder=tree_root_folder,
+            box_plot_path=box_plot_path,
+        )
+
+    @staticmethod
+    def _print_tree_metrics(
+        experiment_set: TreeExperimentSetConfig,
+        tree_root_folder: Path,
+    ) -> None:
+
         # Get tree results of all tree methods and compare against ground truth
         ground_truth_results = list(
             TreeVisualizer._get_tree_test_results(
@@ -88,6 +104,13 @@ class TreeVisualizer:
                 f"{accuracy_results.misses} misses"
             )
             print()
+
+    @staticmethod
+    def _plot_tree_metrics(
+        experiment_set: TreeExperimentSetConfig,
+        tree_root_folder: Path,
+        box_plot_path: Path,
+    ) -> None:
 
         # Get all the tree results to draw box plot
         all_tree_results: list[GameTreeResult] = [
