@@ -4,7 +4,14 @@ from typing import Iterable
 
 import numpy as np
 import pandas as pd
-from plotnine import aes, geom_boxplot, ggplot, labs, theme_minimal
+from plotnine import (
+    aes,
+    geom_boxplot,
+    ggplot,
+    labs,
+    scale_y_log10,
+    theme_minimal,
+)
 from tree_experiments.models import (
     GameTreeResult,
     StateKey,
@@ -185,6 +192,7 @@ class TreeVisualizer:
         return (
             ggplot(data, aes(x="tree_method", y="search_size"))
             + geom_boxplot(fill="#2a78d6", alpha=0.35, color="#3a3a3a")
-            + labs(x="Tree method", y="Search size (nodes)")
+            + scale_y_log10()
+            + labs(x="Tree method", y="Search size (nodes, log scale)")
             + theme_minimal()
         )
