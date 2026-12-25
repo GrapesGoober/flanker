@@ -54,7 +54,6 @@ class TreeVisualizer:
                 tree_results_root_folder=tree_root_folder,
             )
         )
-        all_tree_results: list[GameTreeResult] = []
         for tree_method_name in experiment_set.tree_methods:
             tree_results = list(
                 TreeVisualizer._get_tree_test_results(
@@ -66,7 +65,6 @@ class TreeVisualizer:
                 print(f"{tree_method_name}: no results")
                 print()
                 continue
-            all_tree_results.extend(tree_results)
 
             # Print basic statistic aggregates
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
@@ -90,6 +88,16 @@ class TreeVisualizer:
                 f"{accuracy_results.misses} misses"
             )
             print()
+
+        # Get all the tree results to draw box plot
+        all_tree_results: list[GameTreeResult] = [
+            tree_result
+            for tree_method_name in experiment_set.tree_methods
+            for tree_result in TreeVisualizer._get_tree_test_results(
+                tree_method_name=tree_method_name,
+                tree_results_root_folder=tree_root_folder,
+            )
+        ]
 
         # Draw the box plot, with ground truth at the top, sorted by name
         ground_truth_method = experiment_set.ground_truth_method
