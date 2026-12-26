@@ -46,8 +46,6 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
-        search_size_plot_path = results_root_path / "search-sizes-box-plot.png"
-        search_time_plot_path = results_root_path / "search-times-box-plot.png"
         printout_result_path = results_root_path / "printout.txt"
 
         TreeVisualizer._write_tree_metrics(
@@ -58,8 +56,7 @@ class TreeVisualizer:
         TreeVisualizer._plot_tree_metrics(
             experiment_set=experiment_set,
             tree_root_folder=tree_root_folder,
-            search_size_plot_path=search_size_plot_path,
-            search_time_plot_path=search_time_plot_path,
+            results_root_path=results_root_path,
         )
 
     @staticmethod
@@ -118,9 +115,11 @@ class TreeVisualizer:
     def _plot_tree_metrics(
         experiment_set: TreeExperimentSetConfig,
         tree_root_folder: Path,
-        search_size_plot_path: Path,
-        search_time_plot_path: Path,
+        results_root_path: Path,
     ) -> None:
+
+        search_size_plot_path = results_root_path / "search-sizes-box-plot.png"
+        search_time_plot_path = results_root_path / "search-times-box-plot.png"
 
         # Get all the tree results to draw box plot
         all_tree_results: list[GameTreeResult] = [
