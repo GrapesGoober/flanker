@@ -46,7 +46,7 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
-        box_plot_path = results_root_path / "search-sizes-box-plot.png"
+        search_size_plot_path = results_root_path / "search-sizes-box-plot.png"
         printout_result_path = results_root_path / "printout.txt"
 
         TreeVisualizer._write_tree_metrics(
@@ -57,7 +57,7 @@ class TreeVisualizer:
         TreeVisualizer._plot_tree_metrics(
             experiment_set=experiment_set,
             tree_root_folder=tree_root_folder,
-            box_plot_path=box_plot_path,
+            search_size_plot_path=search_size_plot_path,
         )
 
     @staticmethod
@@ -116,7 +116,7 @@ class TreeVisualizer:
     def _plot_tree_metrics(
         experiment_set: TreeExperimentSetConfig,
         tree_root_folder: Path,
-        box_plot_path: Path,
+        search_size_plot_path: Path,
     ) -> None:
 
         # Get all the tree results to draw box plot
@@ -134,11 +134,16 @@ class TreeVisualizer:
         tree_methods_listing_order = sorted(list(experiment_set.tree_methods))
         tree_methods_listing_order.remove(ground_truth_method)
         tree_methods_listing_order.insert(0, ground_truth_method)
-        box_plot = TreeVisualizer._get_search_size_box_plots(
+
+        search_sizes = TreeVisualizer._get_search_sizes_per_tree(
             tree_results=all_tree_results,
+        )
+        search_size_plot = TreeVisualizer._get_metric_box_plots(
+            tree_methods_results=search_sizes,
+            metric_label="Tree size (number of nodes)",
             tree_methods_listing_order=tree_methods_listing_order,
         )
-        box_plot.save(box_plot_path, dpi=150, verbose=False)
+        search_size_plot.save(search_size_plot_path, dpi=150, verbose=False)
 
     @staticmethod
     def _get_config(
@@ -226,29 +231,29 @@ class TreeVisualizer:
         return search_sizes_per_tree
 
     @staticmethod
-    def _get_search_size_box_plots(
-        tree_results: list[GameTreeResult],
+    def _get_metric_box_plots(
+        tree_methods_results: dict[str, list[int]] | dict[str, list[float]],
+        metric_label: str,
         tree_methods_listing_order: list[str],
     ) -> ggplot:
         """
-        Returns box plots of search sizes for each tree method in the given order.
+        Returns box plots of any metric for each tree method in the given order.
         """
-        search_sizes_per_tree = TreeVisualizer._get_search_sizes_per_tree(tree_results)
         data = pd.DataFrame(
             [
-                {"tree_method": tree_method_name, "search_size": search_size}
-                for tree_method_name, search_sizes in search_sizes_per_tree.items()
-                for search_size in search_sizes
+                {"tree_method": tree_method_name, "metric": metric}
+                for tree_method_name, metrics in tree_methods_results.items()
+                for metric in metrics
             ]
         )
         return (
-            ggplot(data, aes(x="tree_method", y="search_size"))
+            ggplot(data, aes(x="tree_method", y="metric"))
             + geom_boxplot(fill="#2a78d6", alpha=0.35, color="#3a3a3a")
             # coord_flip draws the first category at the bottom, so reverse it
             + scale_x_discrete(limits=list(reversed(tree_methods_listing_order)))
             + scale_y_log10()
             + coord_flip()
-            + labs(y="Tree size (number of nodes)")
+            + labs(y=metric_label)
             + theme_minimal(base_size=20)
             + theme(
                 figure_size=(10, 3),
