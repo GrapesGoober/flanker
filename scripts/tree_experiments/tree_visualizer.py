@@ -132,12 +132,13 @@ class TreeVisualizer:
             )
         ]
 
-        # Draw the box plot, with ground truth at the top, sorted by name
+        # The plots should put the ground truth method up top
         ground_truth_method = experiment_set.ground_truth_method
-        tree_methods_listing_order = sorted(list(experiment_set.tree_methods))
+        tree_methods_listing_order = sorted(experiment_set.tree_methods)
         tree_methods_listing_order.remove(ground_truth_method)
         tree_methods_listing_order.insert(0, ground_truth_method)
 
+        # Plot search sizes
         search_sizes = TreeVisualizer._get_search_sizes_per_tree(
             tree_results=all_tree_results,
         )
@@ -148,12 +149,13 @@ class TreeVisualizer:
         )
         search_size_plot.save(search_size_plot_path, dpi=150, verbose=False)
 
+        # Plot search times
         search_times = TreeVisualizer._get_search_times_per_tree(
             tree_results=all_tree_results,
         )
         search_times_plot = TreeVisualizer._get_metric_box_plots(
             tree_methods_results=search_times,
-            metric_label="Search Time (seconds)",
+            metric_label="Search time (seconds)",
             tree_methods_listing_order=tree_methods_listing_order,
         )
         search_times_plot.save(search_time_plot_path, dpi=150, verbose=False)
@@ -248,7 +250,7 @@ class TreeVisualizer:
         tree_results: list[GameTreeResult],
     ) -> dict[str, list[float]]:
         """
-        Returns the search times (in nodes) of each tree method name.
+        Returns the search times (in seconds) of each tree method name.
         """
         search_times_per_tree: dict[str, list[float]] = {}
         for result in tree_results:
