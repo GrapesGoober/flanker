@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
+from textwrap import dedent
 from typing import Iterable
 
 import numpy as np
@@ -85,28 +86,30 @@ class TreeVisualizer:
                     file.write(f"{tree_method_name}: no results\n\n")
                     continue
 
-                # Write basic statistic aggregates
+                # Get basic statistic aggregates
                 aggregated_results = TreeVisualizer._get_aggregated_tree_results(
                     tree_results=tree_results,
                 )
-                file.write(f"{tree_method_name}\n")
-                file.write(
-                    f"average runtime = "
-                    f"{aggregated_results.average_runtime:.2f} seconds, \n"
-                )
-                file.write(
-                    f"average tree size = "
-                    f"{aggregated_results.average_tree_size:.2f} nodes\n"
-                )
+                runtime = aggregated_results.average_runtime
+                tree_size = aggregated_results.average_tree_size
 
-                # Write the comparison against ground truth
+                # Get the comparison against ground truth
                 accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
                     testing_tree_results=tree_results,
                     ground_truth_results=ground_truth_results,
                 )
+                hits = accuracy_results.hits
+                misses = accuracy_results.misses
+
                 file.write(
-                    f"optimal action accuracy = {accuracy_results.hits} hits, "
-                    f"{accuracy_results.misses} misses\n\n"
+                    dedent(
+                        f"""
+                        {tree_method_name}
+                        average runtime = {runtime:.2f} seconds
+                        average tree size = {tree_size:.2f} nodes
+                        optimal action accuracy = {hits} hits, {misses} misses
+                        """,
+                    )
                 )
 
     @staticmethod
