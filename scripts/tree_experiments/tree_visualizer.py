@@ -62,7 +62,7 @@ class TreeVisualizer:
             all_tree_results=all_tree_results,
             results_root_path=results_root_path,
         )
-        TreeVisualizer._plot_search_sizes_per_map(
+        TreeVisualizer._plot_metrics_per_tree_per_map(
             experiment_set=experiment_set,
             all_tree_results=all_tree_results,
             results_root_path=results_root_path,
@@ -168,13 +168,13 @@ class TreeVisualizer:
         search_times_plot.save(search_time_plot_path, dpi=150, verbose=False)
 
     @staticmethod
-    def _plot_search_sizes_per_map(
+    def _plot_metrics_per_tree_per_map(
         experiment_set: TreeExperimentSetConfig,
         all_tree_results: list[GameTreeResult],
         results_root_path: Path,
     ) -> None:
         """
-        Plots search sizes, one figure per tree and one row per map.
+        Plots search sizes and search time, one figure per tree and one row per map.
         """
         for tree_method_name in experiment_set.tree_methods:
             # Plot metrics per map
@@ -194,6 +194,26 @@ class TreeVisualizer:
             )
             tree_search_size_plot.save(
                 results_root_path / f"{tree_method_name}-search-sizes.png",
+                dpi=150,
+                verbose=False,
+            )
+
+            search_times_per_map: dict[str, list[float]] = {
+                map_name: [
+                    result.tree_result.action_runtime_seconds
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                    and result.tree_key.state_key.map_name == map_name
+                ]
+                for map_name in experiment_set.maps
+            }
+            tree_search_time_plot = TreeVisualizer._get_box_plots(
+                tree_methods_results=search_times_per_map,
+                metric_label=f"Search time for {tree_method_name} (seconds)",
+                tree_methods_listing_order=experiment_set.maps,
+            )
+            tree_search_time_plot.save(
+                results_root_path / f"{tree_method_name}-search-times.png",
                 dpi=150,
                 verbose=False,
             )
