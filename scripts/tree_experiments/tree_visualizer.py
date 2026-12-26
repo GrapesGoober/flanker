@@ -142,7 +142,7 @@ class TreeVisualizer:
         search_sizes = TreeVisualizer._get_search_sizes_per_tree(
             tree_results=all_tree_results,
         )
-        search_size_plot = TreeVisualizer._get_metric_box_plots(
+        search_size_plot = TreeVisualizer._get_box_plots(
             tree_methods_results=search_sizes,
             metric_label="Tree size (number of nodes)",
             tree_methods_listing_order=tree_methods_listing_order,
@@ -153,7 +153,7 @@ class TreeVisualizer:
         search_times = TreeVisualizer._get_search_times_per_tree(
             tree_results=all_tree_results,
         )
-        search_times_plot = TreeVisualizer._get_metric_box_plots(
+        search_times_plot = TreeVisualizer._get_box_plots(
             tree_methods_results=search_times,
             metric_label="Search time (seconds)",
             tree_methods_listing_order=tree_methods_listing_order,
@@ -260,7 +260,7 @@ class TreeVisualizer:
         return search_times_per_tree
 
     @staticmethod
-    def _get_metric_box_plots(
+    def _get_box_plots(
         tree_methods_results: dict[str, list[int]] | dict[str, list[float]],
         metric_label: str,
         tree_methods_listing_order: list[str],
