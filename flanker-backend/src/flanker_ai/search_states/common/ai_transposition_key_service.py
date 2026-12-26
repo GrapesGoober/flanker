@@ -11,6 +11,7 @@ from flanker_core.models.components import (
     EliminationWinCondition,
     FireControls,
     InitiativeState,
+    RallyStallLoseCondition,
     StallLoseCondition,
     TerrainFeature,
     Transform,
@@ -59,7 +60,7 @@ class EliminationKey:
 
 
 @dataclass(frozen=True)
-class StallsKey:
+class MoveStallKey:
     counting_faction: InitiativeState.Faction
     winning_faction: InitiativeState.Faction
     stall_count: int
@@ -67,11 +68,18 @@ class StallsKey:
 
 
 @dataclass(frozen=True)
+class RallyStallKey:
+    rally_stall_count: int
+    rally_stall_limit: int
+    last_rallied_faction: InitiativeState.Faction | None
+
+
+@dataclass(frozen=True)
 class CacheKey:
     initiative: InitiativeState.Faction
     combat_units: tuple[CombatUnitKey, ...]
     eliminations: tuple[EliminationKey, ...]
-    stalls: tuple[StallsKey, ...]
+    stalls: tuple[MoveStallKey | RallyStallKey, ...]
 
 
 class AiTranspositionKeyService:
@@ -98,14 +106,22 @@ class AiTranspositionKeyService:
                 )
             )
 
-        stalls: list[StallsKey] = []
+        stalls: list[MoveStallKey | RallyStallKey] = []
         for _, stall in gs.query(StallLoseCondition):
             stalls.append(
-                StallsKey(
+                MoveStallKey(
                     counting_faction=stall.counting_faction,
                     winning_faction=stall.winning_faction,
                     stall_count=stall.stall_count,
                     stall_limit=stall.stall_limit,
+                )
+            )
+        for _, rally_stall in gs.query(RallyStallLoseCondition):
+            stalls.append(
+                RallyStallKey(
+                    rally_stall_count=rally_stall.rally_stall_count,
+                    rally_stall_limit=rally_stall.rally_stall_limit,
+                    last_rallied_faction=rally_stall.last_rallied_faction,
                 )
             )
 
