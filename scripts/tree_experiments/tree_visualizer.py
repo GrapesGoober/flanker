@@ -1,7 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
 from textwrap import dedent
-from typing import Iterable
 
 import numpy as np
 import pandas as pd
@@ -48,44 +47,47 @@ class TreeVisualizer:
         tree_root_folder = results_root_path / "tree-results"
         printout_result_path = results_root_path / "printout.txt"
 
+        all_tree_results = TreeVisualizer._get_tree_test_results(
+            experiment_set=experiment_set,
+            tree_results_root_folder=tree_root_folder,
+        )
+
         TreeVisualizer._write_tree_metrics(
             experiment_set=experiment_set,
-            tree_root_folder=tree_root_folder,
+            all_tree_results=all_tree_results,
             printout_result_path=printout_result_path,
         )
         TreeVisualizer._plot_metrics_per_tree(
             experiment_set=experiment_set,
-            tree_root_folder=tree_root_folder,
+            all_tree_results=all_tree_results,
             results_root_path=results_root_path,
         )
         TreeVisualizer._plot_search_sizes_per_map(
             experiment_set=experiment_set,
-            tree_root_folder=tree_root_folder,
+            all_tree_results=all_tree_results,
             results_root_path=results_root_path,
         )
 
     @staticmethod
     def _write_tree_metrics(
         experiment_set: TreeExperimentSetConfig,
-        tree_root_folder: Path,
+        all_tree_results: list[GameTreeResult],
         printout_result_path: Path,
     ) -> None:
 
         # Get tree results of all tree methods and compare against ground truth
-        ground_truth_results = list(
-            TreeVisualizer._get_tree_test_results(
-                tree_method_name=experiment_set.ground_truth_method,
-                tree_results_root_folder=tree_root_folder,
-            )
-        )
+        ground_truth_results = [
+            result
+            for result in all_tree_results
+            if result.tree_key.tree_method_name == experiment_set.ground_truth_method
+        ]
         with printout_result_path.open("w", encoding="utf-8") as file:
             for tree_method_name in experiment_set.tree_methods:
-                tree_results = list(
-                    TreeVisualizer._get_tree_test_results(
-                        tree_method_name=tree_method_name,
-                        tree_results_root_folder=tree_root_folder,
-                    )
-                )
+                tree_results = [
+                    result
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                ]
                 if not tree_results:
                     file.write(f"{tree_method_name}: no results\n\n")
                     continue
@@ -119,7 +121,7 @@ class TreeVisualizer:
     @staticmethod
     def _plot_metrics_per_tree(
         experiment_set: TreeExperimentSetConfig,
-        tree_root_folder: Path,
+        all_tree_results: list[GameTreeResult],
         results_root_path: Path,
     ) -> None:
         """
@@ -139,12 +141,11 @@ class TreeVisualizer:
         search_sizes_per_tree: dict[str, list[int]] = {}
         search_times_per_tree: dict[str, list[float]] = {}
         for tree_method_name in experiment_set.tree_methods:
-            tree_results = list(
-                TreeVisualizer._get_tree_test_results(
-                    tree_method_name=tree_method_name,
-                    tree_results_root_folder=tree_root_folder,
-                )
-            )
+            tree_results = [
+                result
+                for result in all_tree_results
+                if result.tree_key.tree_method_name == tree_method_name
+            ]
             search_sizes_per_tree[tree_method_name] = [
                 result.tree_result.tree_size_nodes for result in tree_results
             ]
@@ -169,25 +170,20 @@ class TreeVisualizer:
     @staticmethod
     def _plot_search_sizes_per_map(
         experiment_set: TreeExperimentSetConfig,
-        tree_root_folder: Path,
+        all_tree_results: list[GameTreeResult],
         results_root_path: Path,
     ) -> None:
         """
         Plots search sizes, one figure per tree and one row per map.
         """
         for tree_method_name in experiment_set.tree_methods:
-            tree_results = list(
-                TreeVisualizer._get_tree_test_results(
-                    tree_method_name=tree_method_name,
-                    tree_results_root_folder=tree_root_folder,
-                )
-            )
             # Plot metrics per map
             search_sizes_per_map: dict[str, list[int]] = {
                 map_name: [
                     result.tree_result.tree_size_nodes
-                    for result in tree_results
-                    if result.tree_key.state_key.map_name == map_name
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                    and result.tree_key.state_key.map_name == map_name
                 ]
                 for map_name in experiment_set.maps
             }
@@ -211,15 +207,20 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_tree_test_results(
-        tree_method_name: str,
+        experiment_set: TreeExperimentSetConfig,
         tree_results_root_folder: Path,
-    ) -> Iterable[GameTreeResult]:
-        result_path = tree_results_root_folder / f"{tree_method_name}.jsonl"
-        with result_path.open("r", encoding="utf-8") as file:
-            for line in file:
-                if line.strip():
-                    result = GameTreeResult.model_validate_json(line)
-                    yield result
+    ) -> list[GameTreeResult]:
+        """
+        Returns the results of all tree methods and all maps.
+        """
+        tree_results: list[GameTreeResult] = []
+        for tree_method_name in experiment_set.tree_methods:
+            result_path = tree_results_root_folder / f"{tree_method_name}.jsonl"
+            with result_path.open("r", encoding="utf-8") as file:
+                for line in file:
+                    if line.strip():
+                        tree_results.append(GameTreeResult.model_validate_json(line))
+        return tree_results
 
     @staticmethod
     def _get_aggregated_tree_results(
