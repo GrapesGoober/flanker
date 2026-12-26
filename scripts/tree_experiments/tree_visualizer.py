@@ -137,26 +137,26 @@ class TreeVisualizer:
         tree_methods_listing_order.remove(ground_truth_method)
         tree_methods_listing_order.insert(0, ground_truth_method)
 
-        # Plot search sizes
-        search_sizes = TreeVisualizer._get_search_sizes_per_tree(
-            tree_results=all_tree_results,
-        )
+        search_sizes_per_tree: dict[str, list[int]] = {}
+        search_times_per_tree: dict[str, list[float]] = {}
+        for result in all_tree_results:
+            tree_method_name = result.tree_key.tree_method_name
+            search_sizes = search_sizes_per_tree.setdefault(tree_method_name, [])
+            search_times = search_times_per_tree.setdefault(tree_method_name, [])
+            search_sizes.append(result.tree_result.tree_size_nodes)
+            search_times.append(result.tree_result.action_runtime_seconds)
+
         search_size_plot = TreeVisualizer._get_box_plots(
-            tree_methods_results=search_sizes,
+            tree_methods_results=search_sizes_per_tree,
             metric_label="Tree size (number of nodes)",
             tree_methods_listing_order=tree_methods_listing_order,
         )
-        search_size_plot.save(search_size_plot_path, dpi=150, verbose=False)
-
-        # Plot search times
-        search_times = TreeVisualizer._get_search_times_per_tree(
-            tree_results=all_tree_results,
-        )
         search_times_plot = TreeVisualizer._get_box_plots(
-            tree_methods_results=search_times,
+            tree_methods_results=search_times_per_tree,
             metric_label="Search time (seconds)",
             tree_methods_listing_order=tree_methods_listing_order,
         )
+        search_size_plot.save(search_size_plot_path, dpi=150, verbose=False)
         search_times_plot.save(search_time_plot_path, dpi=150, verbose=False)
 
     @staticmethod
@@ -229,34 +229,6 @@ class TreeVisualizer:
             else:
                 accuracy.misses += 1
         return accuracy
-
-    @staticmethod
-    def _get_search_sizes_per_tree(
-        tree_results: list[GameTreeResult],
-    ) -> dict[str, list[int]]:
-        """
-        Returns the search sizes (in nodes) of each tree method name.
-        """
-        search_sizes_per_tree: dict[str, list[int]] = {}
-        for result in tree_results:
-            tree_method_name = result.tree_key.tree_method_name
-            search_sizes = search_sizes_per_tree.setdefault(tree_method_name, [])
-            search_sizes.append(result.tree_result.tree_size_nodes)
-        return search_sizes_per_tree
-
-    @staticmethod
-    def _get_search_times_per_tree(
-        tree_results: list[GameTreeResult],
-    ) -> dict[str, list[float]]:
-        """
-        Returns the search times (in seconds) of each tree method name.
-        """
-        search_times_per_tree: dict[str, list[float]] = {}
-        for result in tree_results:
-            tree_method_name = result.tree_key.tree_method_name
-            search_times = search_times_per_tree.setdefault(tree_method_name, [])
-            search_times.append(result.tree_result.action_runtime_seconds)
-        return search_times_per_tree
 
     @staticmethod
     def _get_box_plots(
