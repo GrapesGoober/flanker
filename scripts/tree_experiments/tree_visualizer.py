@@ -46,10 +46,12 @@ class TreeVisualizer:
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
         box_plot_path = results_root_path / "search-sizes-box-plot.png"
+        printout_result_path = results_root_path / "printout.txt"
 
-        TreeVisualizer._print_tree_metrics(
+        TreeVisualizer._write_tree_metrics(
             experiment_set=experiment_set,
             tree_root_folder=tree_root_folder,
+            printout_result_path=printout_result_path,
         )
         TreeVisualizer._plot_tree_metrics(
             experiment_set=experiment_set,
@@ -58,9 +60,10 @@ class TreeVisualizer:
         )
 
     @staticmethod
-    def _print_tree_metrics(
+    def _write_tree_metrics(
         experiment_set: TreeExperimentSetConfig,
         tree_root_folder: Path,
+        printout_result_path: Path,
     ) -> None:
 
         # Get tree results of all tree methods and compare against ground truth
@@ -70,40 +73,41 @@ class TreeVisualizer:
                 tree_results_root_folder=tree_root_folder,
             )
         )
-        for tree_method_name in experiment_set.tree_methods:
-            tree_results = list(
-                TreeVisualizer._get_tree_test_results(
-                    tree_method_name=tree_method_name,
-                    tree_results_root_folder=tree_root_folder,
+        with printout_result_path.open("w", encoding="utf-8") as file:
+            for tree_method_name in experiment_set.tree_methods:
+                tree_results = list(
+                    TreeVisualizer._get_tree_test_results(
+                        tree_method_name=tree_method_name,
+                        tree_results_root_folder=tree_root_folder,
+                    )
                 )
-            )
-            if not tree_results:
-                print(f"{tree_method_name}: no results")
-                print()
-                continue
+                if not tree_results:
+                    file.write(f"{tree_method_name}: no results\n\n")
+                    continue
 
-            # Print basic statistic aggregates
-            aggregated_results = TreeVisualizer._get_aggregated_tree_results(
-                tree_results=tree_results,
-            )
-            print(f"{tree_method_name}")
-            print(
-                f"average runtime = {aggregated_results.average_runtime:.2f} seconds, "
-            )
-            print(
-                f"average tree size = {aggregated_results.average_tree_size:.2f} nodes"
-            )
+                # Write basic statistic aggregates
+                aggregated_results = TreeVisualizer._get_aggregated_tree_results(
+                    tree_results=tree_results,
+                )
+                file.write(f"{tree_method_name}\n")
+                file.write(
+                    f"average runtime = "
+                    f"{aggregated_results.average_runtime:.2f} seconds, \n"
+                )
+                file.write(
+                    f"average tree size = "
+                    f"{aggregated_results.average_tree_size:.2f} nodes\n"
+                )
 
-            # Print the comparison against ground truth
-            accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
-                testing_tree_results=tree_results,
-                ground_truth_results=ground_truth_results,
-            )
-            print(
-                f"optimal action accuracy = {accuracy_results.hits} hits, "
-                f"{accuracy_results.misses} misses"
-            )
-            print()
+                # Write the comparison against ground truth
+                accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
+                    testing_tree_results=tree_results,
+                    ground_truth_results=ground_truth_results,
+                )
+                file.write(
+                    f"optimal action accuracy = {accuracy_results.hits} hits, "
+                    f"{accuracy_results.misses} misses\n\n"
+                )
 
     @staticmethod
     def _plot_tree_metrics(
