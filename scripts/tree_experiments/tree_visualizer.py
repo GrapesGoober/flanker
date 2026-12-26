@@ -137,6 +137,7 @@ class TreeVisualizer:
         tree_methods_listing_order.remove(ground_truth_method)
         tree_methods_listing_order.insert(0, ground_truth_method)
 
+        # Draw box plots for search size and search times
         search_sizes_per_tree: dict[str, list[int]] = {}
         search_times_per_tree: dict[str, list[float]] = {}
         for result in all_tree_results:
