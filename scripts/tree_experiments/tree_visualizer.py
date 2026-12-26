@@ -234,7 +234,7 @@ class TreeVisualizer:
         Returns the results of all tree methods and all maps.
         """
 
-        # FIXME: The tree results are identifiable by its tree key.
+        # TODO: The tree results are identifiable by its tree key.
         # Perhaps this should be refactored as dict[TreeTaskKey, GameTreeResult].
         # However, that is a huge change. It also means that the more complex
         # querying like "get all results of map-1" or "get all ground truths of state-43"
