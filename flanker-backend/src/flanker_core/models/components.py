@@ -155,7 +155,6 @@ class StallLoseCondition:
     winning_faction: InitiativeState.Faction
     stall_count: int
     stall_limit: int
-    rally_stall_count = None
 
 
 @dataclass

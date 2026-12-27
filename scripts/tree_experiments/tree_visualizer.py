@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
+from textwrap import dedent
 
 import numpy as np
 import pandas as pd
@@ -45,93 +45,178 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
-        box_plot_path = results_root_path / "search-sizes-box-plot.png"
+        printout_result_path = results_root_path / "printout.txt"
 
-        TreeVisualizer._print_tree_metrics(
+        all_tree_results = TreeVisualizer._get_tree_test_results(
             experiment_set=experiment_set,
-            tree_root_folder=tree_root_folder,
+            tree_results_root_folder=tree_root_folder,
         )
-        TreeVisualizer._plot_tree_metrics(
+
+        TreeVisualizer._write_tree_metrics(
             experiment_set=experiment_set,
-            tree_root_folder=tree_root_folder,
-            box_plot_path=box_plot_path,
+            all_tree_results=all_tree_results,
+            printout_result_path=printout_result_path,
+        )
+        TreeVisualizer._plot_metrics_per_tree(
+            experiment_set=experiment_set,
+            all_tree_results=all_tree_results,
+            results_root_path=results_root_path,
+        )
+        TreeVisualizer._plot_metrics_per_tree_per_map(
+            experiment_set=experiment_set,
+            all_tree_results=all_tree_results,
+            results_root_path=results_root_path,
         )
 
     @staticmethod
-    def _print_tree_metrics(
+    def _write_tree_metrics(
         experiment_set: TreeExperimentSetConfig,
-        tree_root_folder: Path,
+        all_tree_results: list[GameTreeResult],
+        printout_result_path: Path,
     ) -> None:
 
         # Get tree results of all tree methods and compare against ground truth
-        ground_truth_results = list(
-            TreeVisualizer._get_tree_test_results(
-                tree_method_name=experiment_set.ground_truth_method,
-                tree_results_root_folder=tree_root_folder,
-            )
-        )
-        for tree_method_name in experiment_set.tree_methods:
-            tree_results = list(
-                TreeVisualizer._get_tree_test_results(
-                    tree_method_name=tree_method_name,
-                    tree_results_root_folder=tree_root_folder,
+        ground_truth_results = [
+            result
+            for result in all_tree_results
+            if result.tree_key.tree_method_name == experiment_set.ground_truth_method
+        ]
+        with printout_result_path.open("w", encoding="utf-8") as file:
+            for tree_method_name in experiment_set.tree_methods:
+                tree_results = [
+                    result
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                ]
+                if not tree_results:
+                    file.write(f"{tree_method_name}: no results\n\n")
+                    continue
+
+                # Get basic statistic aggregates
+                aggregated_results = TreeVisualizer._get_aggregated_tree_results(
+                    tree_results=tree_results,
                 )
-            )
-            if not tree_results:
-                print(f"{tree_method_name}: no results")
-                print()
-                continue
+                runtime = aggregated_results.average_runtime
+                tree_size = aggregated_results.average_tree_size
 
-            # Print basic statistic aggregates
-            aggregated_results = TreeVisualizer._get_aggregated_tree_results(
-                tree_results=tree_results,
-            )
-            print(f"{tree_method_name}")
-            print(
-                f"average runtime = {aggregated_results.average_runtime:.2f} seconds, "
-            )
-            print(
-                f"average tree size = {aggregated_results.average_tree_size:.2f} nodes"
-            )
+                # Get the comparison against ground truth
+                accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
+                    testing_tree_results=tree_results,
+                    ground_truth_results=ground_truth_results,
+                )
+                hits = accuracy_results.hits
+                misses = accuracy_results.misses
 
-            # Print the comparison against ground truth
-            accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
-                testing_tree_results=tree_results,
-                ground_truth_results=ground_truth_results,
-            )
-            print(
-                f"optimal action accuracy = {accuracy_results.hits} hits, "
-                f"{accuracy_results.misses} misses"
-            )
-            print()
+                file.write(
+                    dedent(
+                        f"""
+                        {tree_method_name}
+                        average runtime = {runtime:.2f} seconds
+                        average tree size = {tree_size:.2f} nodes
+                        optimal action accuracy = {hits} hits, {misses} misses
+                        """,
+                    )
+                )
 
     @staticmethod
-    def _plot_tree_metrics(
+    def _plot_metrics_per_tree(
         experiment_set: TreeExperimentSetConfig,
-        tree_root_folder: Path,
-        box_plot_path: Path,
+        all_tree_results: list[GameTreeResult],
+        results_root_path: Path,
     ) -> None:
+        """
+        Plots search sizes and search times, one figure each and one row per tree.
+        """
 
-        # Get all the tree results to draw box plot
-        all_tree_results: list[GameTreeResult] = [
-            tree_result
-            for tree_method_name in experiment_set.tree_methods
-            for tree_result in TreeVisualizer._get_tree_test_results(
-                tree_method_name=tree_method_name,
-                tree_results_root_folder=tree_root_folder,
-            )
-        ]
+        search_size_plot_path = results_root_path / "search-sizes-box-plot.png"
+        search_time_plot_path = results_root_path / "search-times-box-plot.png"
 
-        # Draw the box plot, with ground truth at the top, sorted by name
+        # The plots should put the ground truth method up top
         ground_truth_method = experiment_set.ground_truth_method
-        tree_methods_listing_order = sorted(list(experiment_set.tree_methods))
+        tree_methods_listing_order = sorted(experiment_set.tree_methods)
         tree_methods_listing_order.remove(ground_truth_method)
         tree_methods_listing_order.insert(0, ground_truth_method)
-        box_plot = TreeVisualizer._get_search_size_box_plots(
-            tree_results=all_tree_results,
+
+        # Get the metrics per tree method
+        search_sizes_per_tree: dict[str, list[int]] = {}
+        search_times_per_tree: dict[str, list[float]] = {}
+        for tree_method_name in experiment_set.tree_methods:
+            tree_results = [
+                result
+                for result in all_tree_results
+                if result.tree_key.tree_method_name == tree_method_name
+            ]
+            search_sizes_per_tree[tree_method_name] = [
+                result.tree_result.tree_size_nodes for result in tree_results
+            ]
+            search_times_per_tree[tree_method_name] = [
+                result.tree_result.action_runtime_seconds for result in tree_results
+            ]
+
+        # Plot the metrics
+        search_size_plot = TreeVisualizer._get_box_plots(
+            tree_methods_results=search_sizes_per_tree,
+            metric_label="Tree size (number of nodes)",
             tree_methods_listing_order=tree_methods_listing_order,
         )
-        box_plot.save(box_plot_path, dpi=150, verbose=False)
+        search_times_plot = TreeVisualizer._get_box_plots(
+            tree_methods_results=search_times_per_tree,
+            metric_label="Search time (seconds)",
+            tree_methods_listing_order=tree_methods_listing_order,
+        )
+        search_size_plot.save(search_size_plot_path, dpi=150, verbose=False)
+        search_times_plot.save(search_time_plot_path, dpi=150, verbose=False)
+
+    @staticmethod
+    def _plot_metrics_per_tree_per_map(
+        experiment_set: TreeExperimentSetConfig,
+        all_tree_results: list[GameTreeResult],
+        results_root_path: Path,
+    ) -> None:
+        """
+        Plots search sizes and search time, one figure per tree and one row per map.
+        """
+        for tree_method_name in experiment_set.tree_methods:
+            # Plot metrics per map
+            search_sizes_per_map: dict[str, list[int]] = {
+                map_name: [
+                    result.tree_result.tree_size_nodes
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                    and result.tree_key.state_key.map_name == map_name
+                ]
+                for map_name in experiment_set.maps
+            }
+            tree_search_size_plot = TreeVisualizer._get_box_plots(
+                tree_methods_results=search_sizes_per_map,
+                metric_label=f"Tree size for {tree_method_name} (number of nodes)",
+                tree_methods_listing_order=experiment_set.maps,
+            )
+            tree_search_size_plot.save(
+                results_root_path / f"{tree_method_name}-search-sizes.png",
+                dpi=150,
+                verbose=False,
+            )
+
+            search_times_per_map: dict[str, list[float]] = {
+                map_name: [
+                    result.tree_result.action_runtime_seconds
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                    and result.tree_key.state_key.map_name == map_name
+                ]
+                for map_name in experiment_set.maps
+            }
+            tree_search_time_plot = TreeVisualizer._get_box_plots(
+                tree_methods_results=search_times_per_map,
+                metric_label=f"Search time for {tree_method_name} (seconds)",
+                tree_methods_listing_order=experiment_set.maps,
+            )
+            tree_search_time_plot.save(
+                results_root_path / f"{tree_method_name}-search-times.png",
+                dpi=150,
+                verbose=False,
+            )
 
     @staticmethod
     def _get_config(
@@ -142,15 +227,30 @@ class TreeVisualizer:
 
     @staticmethod
     def _get_tree_test_results(
-        tree_method_name: str,
+        experiment_set: TreeExperimentSetConfig,
         tree_results_root_folder: Path,
-    ) -> Iterable[GameTreeResult]:
-        result_path = tree_results_root_folder / f"{tree_method_name}.jsonl"
-        with result_path.open("r", encoding="utf-8") as file:
-            for line in file:
-                if line.strip():
-                    result = GameTreeResult.model_validate_json(line)
-                    yield result
+    ) -> list[GameTreeResult]:
+        """
+        Returns the results of all tree methods and all maps.
+        """
+
+        # TODO: The tree results are identifiable by its tree key.
+        # Perhaps this should be refactored as dict[TreeTaskKey, GameTreeResult].
+        # However, that is a huge change. It also means that the more complex
+        # querying like "get all results of map-1" or "get all ground truths of state-43"
+        # would be finicky as all its appropriate keys have to be build.
+
+        # This constraint could be preferrable to have, but I consider this refactor
+        # low priority for now. It might be more than I can chew.
+
+        tree_results: list[GameTreeResult] = []
+        for tree_method_name in experiment_set.tree_methods:
+            result_path = tree_results_root_folder / f"{tree_method_name}.jsonl"
+            with result_path.open("r", encoding="utf-8") as file:
+                for line in file:
+                    if line.strip():
+                        tree_results.append(GameTreeResult.model_validate_json(line))
+        return tree_results
 
     @staticmethod
     def _get_aggregated_tree_results(
@@ -205,43 +305,29 @@ class TreeVisualizer:
         return accuracy
 
     @staticmethod
-    def _get_search_sizes_per_tree(
-        tree_results: list[GameTreeResult],
-    ) -> dict[str, list[int]]:
-        """
-        Returns the search sizes (in nodes) of each tree method name.
-        """
-        search_sizes_per_tree: dict[str, list[int]] = {}
-        for result in tree_results:
-            tree_method_name = result.tree_key.tree_method_name
-            search_sizes = search_sizes_per_tree.setdefault(tree_method_name, [])
-            search_sizes.append(result.tree_result.tree_size_nodes)
-        return search_sizes_per_tree
-
-    @staticmethod
-    def _get_search_size_box_plots(
-        tree_results: list[GameTreeResult],
+    def _get_box_plots(
+        tree_methods_results: dict[str, list[int]] | dict[str, list[float]],
+        metric_label: str,
         tree_methods_listing_order: list[str],
     ) -> ggplot:
         """
-        Returns box plots of search sizes for each tree method in the given order.
+        Returns box plots of any metric for each tree method in the given order.
         """
-        search_sizes_per_tree = TreeVisualizer._get_search_sizes_per_tree(tree_results)
         data = pd.DataFrame(
             [
-                {"tree_method": tree_method_name, "search_size": search_size}
-                for tree_method_name, search_sizes in search_sizes_per_tree.items()
-                for search_size in search_sizes
+                {"tree_method": tree_method_name, "metric": metric}
+                for tree_method_name, metrics in tree_methods_results.items()
+                for metric in metrics
             ]
         )
         return (
-            ggplot(data, aes(x="tree_method", y="search_size"))
+            ggplot(data, aes(x="tree_method", y="metric"))
             + geom_boxplot(fill="#2a78d6", alpha=0.35, color="#3a3a3a")
             # coord_flip draws the first category at the bottom, so reverse it
             + scale_x_discrete(limits=list(reversed(tree_methods_listing_order)))
             + scale_y_log10()
             + coord_flip()
-            + labs(y="Tree size (number of nodes)")
+            + labs(y=metric_label)
             + theme_minimal(base_size=20)
             + theme(
                 figure_size=(10, 3),
