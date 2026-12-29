@@ -26,7 +26,9 @@ from tree_experiments.models import (
 @dataclass
 class _AggregatedTreeResults:
     average_runtime: float
+    sd_runtime: float
     average_tree_size: float
+    sd_tree_size: float
 
 
 @dataclass
@@ -95,7 +97,9 @@ class TreeVisualizer:
                 {
                     "Tree Method": tree_method_name,
                     "Average Runtime (seconds)": aggregated_results.average_runtime,
+                    "SD Runtime (seconds)": aggregated_results.sd_runtime,
                     "Average Tree Size (nodes)": aggregated_results.average_tree_size,
+                    "SD Tree Size (nodes)": aggregated_results.sd_tree_size,
                 }
             )
 
@@ -307,17 +311,18 @@ class TreeVisualizer:
     def _get_aggregated_tree_results(
         tree_results: list[GameTreeResult],
     ) -> _AggregatedTreeResults:
-        average_runtime = float(
-            np.mean(
-                [result.tree_result.action_runtime_seconds for result in tree_results]
-            )
-        )
-        average_tree_size = float(
-            np.mean([result.tree_result.tree_size_nodes for result in tree_results])
-        )
+        runtimes = [
+            result.tree_result.action_runtime_seconds for result in tree_results
+        ]
+        tree_sizes = [result.tree_result.tree_size_nodes for result in tree_results]
+
+        # Use ddof=1 (Delta Degrees of Freedom) when the dataset is a sample,
+        # not full population. Check out numpy .std() docs for details.
         return _AggregatedTreeResults(
-            average_runtime=average_runtime,
-            average_tree_size=average_tree_size,
+            average_runtime=float(np.mean(runtimes)),
+            sd_runtime=float(np.std(runtimes, ddof=1)),
+            average_tree_size=float(np.mean(tree_sizes)),
+            sd_tree_size=float(np.std(tree_sizes, ddof=1)),
         )
 
     @staticmethod
