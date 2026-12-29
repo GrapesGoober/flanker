@@ -82,13 +82,10 @@ class TreeVisualizer:
 
         rows: list[dict[str, str | float]] = []
         for tree_method_name in experiment_set.tree_methods:
-            tree_results = [
-                result
-                for result in all_tree_results
-                if result.tree_key.tree_method_name == tree_method_name
-            ]
-            if not tree_results:
-                raise RuntimeError(f"{tree_method_name} is missing!")
+            tree_results = TreeVisualizer._get_results_of_tree_method(
+                all_tree_results=all_tree_results,
+                tree_method_name=tree_method_name,
+            )
 
             # Get basic statistic aggregates
             aggregated_results = TreeVisualizer._get_aggregated_tree_results(
@@ -115,20 +112,16 @@ class TreeVisualizer:
     ) -> None:
 
         # Get tree results of all tree methods and compare against ground truth
-        ground_truth_results = [
-            result
-            for result in all_tree_results
-            if result.tree_key.tree_method_name == experiment_set.ground_truth_method
-        ]
+        ground_truth_results = TreeVisualizer._get_results_of_tree_method(
+            all_tree_results=all_tree_results,
+            tree_method_name=experiment_set.ground_truth_method,
+        )
         rows: list[dict[str, str | int]] = []
         for tree_method_name in experiment_set.tree_methods:
-            tree_results = [
-                result
-                for result in all_tree_results
-                if result.tree_key.tree_method_name == tree_method_name
-            ]
-            if not tree_results:
-                raise RuntimeError(f"{tree_method_name} is missing!")
+            tree_results = TreeVisualizer._get_results_of_tree_method(
+                all_tree_results=all_tree_results,
+                tree_method_name=tree_method_name,
+            )
 
             # Get the comparison against ground truth
             accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
@@ -178,11 +171,10 @@ class TreeVisualizer:
         search_sizes_per_tree: dict[str, list[int]] = {}
         search_times_per_tree: dict[str, list[float]] = {}
         for tree_method_name in experiment_set.tree_methods:
-            tree_results = [
-                result
-                for result in all_tree_results
-                if result.tree_key.tree_method_name == tree_method_name
-            ]
+            tree_results = TreeVisualizer._get_results_of_tree_method(
+                all_tree_results=all_tree_results,
+                tree_method_name=tree_method_name,
+            )
             search_sizes_per_tree[tree_method_name] = [
                 result.tree_result.tree_size_nodes for result in tree_results
             ]
@@ -287,6 +279,28 @@ class TreeVisualizer:
                 for line in file:
                     if line.strip():
                         tree_results.append(GameTreeResult.model_validate_json(line))
+        return tree_results
+
+    @staticmethod
+    def _get_results_of_tree_method(
+        all_tree_results: list[GameTreeResult],
+        tree_method_name: str,
+    ) -> list[GameTreeResult]:
+        """
+        Returns the results only of the given tree method. Raises if it has no results.
+        """
+
+        # TODO: this is a stopgap helper method. The issue is that the list[GameTreeResult]
+        # is hard to deal with, even though each result is identifiable by its tree key.
+        # So this helper method is just a stopgap linear filtering for this.
+
+        tree_results = [
+            result
+            for result in all_tree_results
+            if result.tree_key.tree_method_name == tree_method_name
+        ]
+        if not tree_results:
+            raise RuntimeError(f"{tree_method_name} is missing!")
         return tree_results
 
     @staticmethod
