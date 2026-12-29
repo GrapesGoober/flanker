@@ -1,6 +1,5 @@
 from dataclasses import dataclass
 from pathlib import Path
-from textwrap import dedent
 
 import numpy as np
 import pandas as pd
@@ -45,8 +44,8 @@ class TreeVisualizer:
         )
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
-        printout_result_path = results_root_path / "printout.txt"
-        printout_delta_result_path = results_root_path / "printout-deltas.txt"
+        metrics_table_path = results_root_path / "metrics-table.tex"
+        deltas_table_path = results_root_path / "deltas-table.tex"
 
         all_tree_results = TreeVisualizer._get_tree_test_results(
             experiment_set=experiment_set,
@@ -56,12 +55,12 @@ class TreeVisualizer:
         TreeVisualizer._write_tree_metrics(
             experiment_set=experiment_set,
             all_tree_results=all_tree_results,
-            printout_result_path=printout_result_path,
+            metrics_table_path=metrics_table_path,
         )
         TreeVisualizer._write_tree_metrics_deltas(
             experiment_set=experiment_set,
             all_tree_results=all_tree_results,
-            printout_delta_result_path=printout_delta_result_path,
+            deltas_table_path=deltas_table_path,
         )
         TreeVisualizer._plot_metrics_per_tree(
             experiment_set=experiment_set,
@@ -78,42 +77,41 @@ class TreeVisualizer:
     def _write_tree_metrics(
         experiment_set: TreeExperimentSetConfig,
         all_tree_results: list[GameTreeResult],
-        printout_result_path: Path,
+        metrics_table_path: Path,
     ) -> None:
 
-        with printout_result_path.open("w", encoding="utf-8") as file:
-            for tree_method_name in experiment_set.tree_methods:
-                tree_results = [
-                    result
-                    for result in all_tree_results
-                    if result.tree_key.tree_method_name == tree_method_name
-                ]
-                if not tree_results:
-                    file.write(f"{tree_method_name}: no results\n\n")
-                    continue
+        rows: list[dict[str, str | float]] = []
+        for tree_method_name in experiment_set.tree_methods:
+            tree_results = [
+                result
+                for result in all_tree_results
+                if result.tree_key.tree_method_name == tree_method_name
+            ]
+            if not tree_results:
+                raise RuntimeError(f"{tree_method_name} is missing!")
 
-                # Get basic statistic aggregates
-                aggregated_results = TreeVisualizer._get_aggregated_tree_results(
-                    tree_results=tree_results,
-                )
-                runtime = aggregated_results.average_runtime
-                tree_size = aggregated_results.average_tree_size
+            # Get basic statistic aggregates
+            aggregated_results = TreeVisualizer._get_aggregated_tree_results(
+                tree_results=tree_results,
+            )
+            rows.append(
+                {
+                    "Tree Method": tree_method_name,
+                    "Average Runtime (seconds)": aggregated_results.average_runtime,
+                    "Average Tree Size (nodes)": aggregated_results.average_tree_size,
+                }
+            )
 
-                file.write(
-                    dedent(
-                        f"""
-                        {tree_method_name}
-                        average runtime = {runtime:.2f} seconds
-                        average tree size = {tree_size:.2f} nodes
-                        """,
-                    )
-                )
+        TreeVisualizer._write_latex_table(
+            df=pd.DataFrame(rows),
+            table_path=metrics_table_path,
+        )
 
     @staticmethod
     def _write_tree_metrics_deltas(
         experiment_set: TreeExperimentSetConfig,
         all_tree_results: list[GameTreeResult],
-        printout_delta_result_path: Path,
+        deltas_table_path: Path,
     ) -> None:
 
         # Get tree results of all tree methods and compare against ground truth
@@ -122,33 +120,40 @@ class TreeVisualizer:
             for result in all_tree_results
             if result.tree_key.tree_method_name == experiment_set.ground_truth_method
         ]
-        with printout_delta_result_path.open("w", encoding="utf-8") as file:
-            for tree_method_name in experiment_set.tree_methods:
-                tree_results = [
-                    result
-                    for result in all_tree_results
-                    if result.tree_key.tree_method_name == tree_method_name
-                ]
-                if not tree_results:
-                    file.write(f"{tree_method_name}: no results\n\n")
-                    continue
+        rows: list[dict[str, str | int]] = []
+        for tree_method_name in experiment_set.tree_methods:
+            tree_results = [
+                result
+                for result in all_tree_results
+                if result.tree_key.tree_method_name == tree_method_name
+            ]
+            if not tree_results:
+                raise RuntimeError(f"{tree_method_name} is missing!")
 
-                # Get the comparison against ground truth
-                accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
-                    testing_tree_results=tree_results,
-                    ground_truth_results=ground_truth_results,
-                )
-                hits = accuracy_results.hits
-                misses = accuracy_results.misses
+            # Get the comparison against ground truth
+            accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
+                testing_tree_results=tree_results,
+                ground_truth_results=ground_truth_results,
+            )
+            rows.append(
+                {
+                    "Tree Method": tree_method_name,
+                    "Optimal Action Hits": accuracy_results.hits,
+                    "Optimal Action Misses": accuracy_results.misses,
+                }
+            )
 
-                file.write(
-                    dedent(
-                        f"""
-                        {tree_method_name}
-                        optimal action accuracy = {hits} hits, {misses} misses
-                        """,
-                    )
-                )
+        TreeVisualizer._write_latex_table(
+            df=pd.DataFrame(rows),
+            table_path=deltas_table_path,
+        )
+
+    @staticmethod
+    def _write_latex_table(df: pd.DataFrame, table_path: Path) -> None:
+        latex_table = df.to_latex(index=False, float_format="%.2f")
+        for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
+            latex_table = latex_table.replace(rule, "\\hline")
+        table_path.write_text(latex_table, encoding="utf-8")
 
     @staticmethod
     def _plot_metrics_per_tree(
