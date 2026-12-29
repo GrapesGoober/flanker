@@ -46,6 +46,7 @@ class TreeVisualizer:
         results_root_path = Path("./scripts/outputs/tree-experiment-results/")
         tree_root_folder = results_root_path / "tree-results"
         printout_result_path = results_root_path / "printout.txt"
+        printout_delta_result_path = results_root_path / "printout-deltas.txt"
 
         all_tree_results = TreeVisualizer._get_tree_test_results(
             experiment_set=experiment_set,
@@ -56,6 +57,11 @@ class TreeVisualizer:
             experiment_set=experiment_set,
             all_tree_results=all_tree_results,
             printout_result_path=printout_result_path,
+        )
+        TreeVisualizer._write_tree_metrics_deltas(
+            experiment_set=experiment_set,
+            all_tree_results=all_tree_results,
+            printout_delta_result_path=printout_delta_result_path,
         )
         TreeVisualizer._plot_metrics_per_tree(
             experiment_set=experiment_set,
@@ -75,12 +81,6 @@ class TreeVisualizer:
         printout_result_path: Path,
     ) -> None:
 
-        # Get tree results of all tree methods and compare against ground truth
-        ground_truth_results = [
-            result
-            for result in all_tree_results
-            if result.tree_key.tree_method_name == experiment_set.ground_truth_method
-        ]
         with printout_result_path.open("w", encoding="utf-8") as file:
             for tree_method_name in experiment_set.tree_methods:
                 tree_results = [
@@ -99,6 +99,40 @@ class TreeVisualizer:
                 runtime = aggregated_results.average_runtime
                 tree_size = aggregated_results.average_tree_size
 
+                file.write(
+                    dedent(
+                        f"""
+                        {tree_method_name}
+                        average runtime = {runtime:.2f} seconds
+                        average tree size = {tree_size:.2f} nodes
+                        """,
+                    )
+                )
+
+    @staticmethod
+    def _write_tree_metrics_deltas(
+        experiment_set: TreeExperimentSetConfig,
+        all_tree_results: list[GameTreeResult],
+        printout_delta_result_path: Path,
+    ) -> None:
+
+        # Get tree results of all tree methods and compare against ground truth
+        ground_truth_results = [
+            result
+            for result in all_tree_results
+            if result.tree_key.tree_method_name == experiment_set.ground_truth_method
+        ]
+        with printout_delta_result_path.open("w", encoding="utf-8") as file:
+            for tree_method_name in experiment_set.tree_methods:
+                tree_results = [
+                    result
+                    for result in all_tree_results
+                    if result.tree_key.tree_method_name == tree_method_name
+                ]
+                if not tree_results:
+                    file.write(f"{tree_method_name}: no results\n\n")
+                    continue
+
                 # Get the comparison against ground truth
                 accuracy_results = TreeVisualizer._get_optimal_action_accuracy(
                     testing_tree_results=tree_results,
@@ -111,8 +145,6 @@ class TreeVisualizer:
                     dedent(
                         f"""
                         {tree_method_name}
-                        average runtime = {runtime:.2f} seconds
-                        average tree size = {tree_size:.2f} nodes
                         optimal action accuracy = {hits} hits, {misses} misses
                         """,
                     )
