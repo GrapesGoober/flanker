@@ -35,6 +35,7 @@ class _AggregatedTreeResults:
 class _AccuracyTreeResults:
     hits: int
     misses: int
+    accuracy: float
 
 
 class TreeVisualizer:
@@ -120,7 +121,7 @@ class TreeVisualizer:
             all_tree_results=all_tree_results,
             tree_method_name=experiment_set.ground_truth_method,
         )
-        rows: list[dict[str, str | int]] = []
+        rows: list[dict[str, str | int | float]] = []
         for tree_method_name in experiment_set.tree_methods:
             tree_results = TreeVisualizer._get_results_of_tree_method(
                 all_tree_results=all_tree_results,
@@ -135,8 +136,9 @@ class TreeVisualizer:
             rows.append(
                 {
                     "Tree Method": tree_method_name,
-                    "Optimal Action Hits": accuracy_results.hits,
-                    "Optimal Action Misses": accuracy_results.misses,
+                    "Hits": accuracy_results.hits,
+                    "Misses": accuracy_results.misses,
+                    "Accuracy": accuracy_results.accuracy,
                 }
             )
 
@@ -147,6 +149,8 @@ class TreeVisualizer:
 
     @staticmethod
     def _write_latex_table(df: pd.DataFrame, table_path: Path) -> None:
+        # NOTE: check docs for .latex(), there are some notes on Styler and jinja.
+        # jinja2 is a dependency requirement, and Styler is recommended. Will read later.
         latex_table = df.to_latex(index=False, float_format="%.2f")
         for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
             latex_table = latex_table.replace(rule, "\\hline")
@@ -350,15 +354,22 @@ class TreeVisualizer:
         ground_truths_by_state_key: dict[StateKey, GameTreeResult] = {
             result.tree_key.state_key: result for result in ground_truth_results
         }
-        accuracy = _AccuracyTreeResults(hits=0, misses=0)
+        hits, misses = 0, 0
         for testing_result in testing_tree_results:
             # Compare the testing result against a ground truth of the same key
             ground_truth = ground_truths_by_state_key[testing_result.tree_key.state_key]
             if testing_result.tree_result.action == ground_truth.tree_result.action:
-                accuracy.hits += 1
+                hits += 1
             else:
-                accuracy.misses += 1
-        return accuracy
+                misses += 1
+
+        total = hits + misses
+        accuracy = hits / total
+        return _AccuracyTreeResults(
+            hits=hits,
+            misses=misses,
+            accuracy=accuracy,
+        )
 
     @staticmethod
     def _get_box_plots(
