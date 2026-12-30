@@ -46,12 +46,13 @@ class TranspositionVisualizer:
         experiment_set = TranspositionVisualizer._get_config(
             config_path="./scripts/configs/transposition-experiment-config.json",
         )
-        results_root_path = Path(
-            "./scripts/outputs/transposition-experiment-results/test-results"
-        )
+        results_root_path = Path("./scripts/outputs/transposition-experiment-results")
+        key_test_result_path = results_root_path / "test-results"
+        results_table_file_path = results_root_path / "confusion-matrix.tex"
+
         experiment_names = TranspositionVisualizer._get_experiment_names(experiment_set)
         tallies = TranspositionVisualizer._get_formatted_table(
-            results_root_path,
+            key_test_result_path,
             experiment_names,
         )
         totals = TranspositionVisualizer._get_totals_per_method(tallies)
@@ -59,20 +60,20 @@ class TranspositionVisualizer:
         latex_table = df.to_latex(index=False)
         for rule in ("\\toprule", "\\midrule", "\\bottomrule"):
             latex_table = latex_table.replace(rule, "\\hline")
-        Path("scripts/outputs/confusion-matrix.tex").write_text(
+        results_table_file_path.write_text(
             latex_table,
             encoding="utf-8",
         )
 
     @staticmethod
     def _get_formatted_table(
-        results_root_path: Path,
+        key_test_result_path: Path,
         experiment_names: list[str],
     ) -> list[_AccuracyTally]:
         tally_records: list[_AccuracyTally] = []
         for experiment_name in experiment_names:
-            metadata_path = results_root_path / f"{experiment_name}-metadata.json"
-            results_path = results_root_path / f"{experiment_name}.jsonl"
+            metadata_path = key_test_result_path / f"{experiment_name}-metadata.json"
+            results_path = key_test_result_path / f"{experiment_name}.jsonl"
             tally = TranspositionVisualizer._get_accuracy_tally(
                 results=TranspositionVisualizer._get_experiment_results(results_path),
                 metadata=TranspositionVisualizer._get_experiment_metadata(
