@@ -26,6 +26,13 @@ class TranspositionExperiments:
         states_root_path = results_root_path / "states"
         test_results_folder = results_root_path / "test-results"
 
+        # Refuse to run tests over existing results because there is a complex
+        # relationship between state pairings. Ideally I should implement
+        # the test results to be batchable, so it should only run and save only
+        # as needed. That's a future task for now.
+        if test_results_folder.exists():
+            raise FileExistsError(f"{test_results_folder} already exists")
+
         # Configs parallel-safe logs
         log_file_path = results_root_path / "run_transposition_experiment.log"
         log_lock: LockType = Lock()
@@ -49,10 +56,6 @@ class TranspositionExperiments:
                 states_root_path=states_root_path,
                 pool=pool,
             )
-
-            # Refuse to run tests over existing results
-            if test_results_folder.exists():
-                raise FileExistsError(f"{test_results_folder} already exists")
 
             TranspositionExperiments._run_transposition_tests(
                 experiment_set=experiment_set,
