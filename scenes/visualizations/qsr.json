@@ -46,42 +46,33 @@
           { "x": -30.568599932905343, "y": 4.3983597025763 },
           { "x": -18.693028735949312, "y": -2.639015821545783 }
         ],
-        "is_closed_loop": true,
-        "terrain_type": "FOREST"
+        "terrain_type": "FOREST",
+        "is_closed_loop": true
       }
     },
-    "401bd421-bad7-49ca-98c3-e657d3aef6d7": {
-      "Transform": {
-        "position": { "x": 139.0, "y": 47.354291847144175 },
-        "degrees": 0.0
-      },
+    "ec9fd715-6301-4c80-913f-494600f45ec7": {
+      "Transform": { "position": { "x": 55.5, "y": 48.5 }, "degrees": 0.0 },
       "CombatUnit": { "faction": "BLUE", "status": "ACTIVE" },
       "MoveControls": { "move_type": "FOOT" },
       "FireControls": { "fov_degrees": null, "override": null },
       "AssaultControls": { "override": null }
     },
-    "14749f28-fe1d-4175-8c98-c828626c5723": {
-      "Transform": {
-        "position": { "x": 53.407747116841854, "y": 47.789567128792235 },
-        "degrees": 0.0
-      },
+    "ad0e975d-9e6f-4296-98a1-96c67aa84256": {
+      "Transform": { "position": { "x": 136.0, "y": 46.5 }, "degrees": 0.0 },
       "CombatUnit": { "faction": "BLUE", "status": "ACTIVE" },
       "MoveControls": { "move_type": "FOOT" },
       "FireControls": { "fov_degrees": null, "override": null },
       "AssaultControls": { "override": null }
     },
-    "8e2a87f6-4595-494d-9d3c-df453da6c483": {
-      "Transform": {
-        "position": { "x": 50.79609542695348, "y": 152.25563472432714 },
-        "degrees": 0.0
-      },
+    "7991819c-0b02-495f-aebc-b13fab88e008": {
+      "Transform": { "position": { "x": 53.5, "y": 146.0 }, "degrees": 0.0 },
       "CombatUnit": { "faction": "RED", "status": "ACTIVE" },
       "MoveControls": { "move_type": "FOOT" },
       "FireControls": { "fov_degrees": null, "override": null },
       "AssaultControls": { "override": null }
     },
-    "c992fd07-0ca9-4f5e-9415-b52ccfcf4a30": {
-      "Transform": { "position": { "x": 131.0, "y": 152.0 }, "degrees": 0.0 },
+    "19cc6f8e-fc40-498a-b982-bbb9af8593ae": {
+      "Transform": { "position": { "x": 111.5, "y": 149.0 }, "degrees": 0.0 },
       "CombatUnit": { "faction": "RED", "status": "ACTIVE" },
       "MoveControls": { "move_type": "FOOT" },
       "FireControls": { "fov_degrees": null, "override": null },
